@@ -14,6 +14,9 @@ async function scenario(name, fn, opts = {}){
   const ctx = await b.newContext({ viewport: opts.vp || { width:390, height:844 }, ...(opts.ctx || {}) });
   if (opts.init) await ctx.addInitScript(opts.init);
   await ctx.route('https://ntfy.sh/**', r => r.fulfill({ status:200, body:'', headers:{'Access-Control-Allow-Origin':'*'} }));
+  // services extérieurs (OpenStreetMap Overpass) : réponse vide simulée, pour que les tests ne dépendent pas de leur disponibilité
+  for (const h of ['https://overpass.kumi.systems/**', 'https://overpass-api.de/**'])
+    await ctx.route(h, r => r.fulfill({ status:200, contentType:'application/json', headers:{'Access-Control-Allow-Origin':'*'}, body:'{"elements":[]}' }));
   await ctx.route('https://geo.api.gouv.fr/**', r => r.fulfill({ status:200, contentType:'application/json', headers:{'Access-Control-Allow-Origin':'*'}, body: JSON.stringify([{ nom:'Saint-Denis', contour:{ type:'Polygon', coordinates:[[[55.40,-20.95],[55.56,-20.95],[55.56,-20.86],[55.40,-20.86],[55.40,-20.95]]] } }]) }));
   const pg = await ctx.newPage(); const errs = [];
   pg.on('pageerror', e => errs.push(e.message.split('\n')[0]));
