@@ -1339,7 +1339,7 @@
 </main>
 
 <footer>
-  <span>Données : Région Réunion · réseau Car Jaune · Citalis, Kar’Ouest, Alternéo, Car’Sud, Estival (transport.data.gouv.fr, Licence Ouverte)
+  <span>Données : Région Réunion · réseau Car Jaune · Citalis, Kar’Ouest, Alternéo, Car’Sud, Estival (transport.data.gouv.fr, Licence Ouverte ; direct Kar’Ouest : Pysae)
 </span>
   <span>Application personnelle, non affiliée à Car Jaune</span>
 </footer>
@@ -1463,7 +1463,7 @@
       </details>
     </div>
   </details>
-  <div class="set-foot" id="setFoot">Car Jaune Live · application personnelle, non affiliée à Car Jaune<br>Données : Région Réunion · réseau Car Jaune · Citalis, Kar’Ouest, Alternéo, Car’Sud, Estival (transport.data.gouv.fr, Licence Ouverte)</div>
+  <div class="set-foot" id="setFoot">Car Jaune Live · application personnelle, non affiliée à Car Jaune<br>Données : Région Réunion · réseau Car Jaune · Citalis, Kar’Ouest, Alternéo, Car’Sud, Estival (transport.data.gouv.fr, Licence Ouverte ; direct Kar’Ouest : Pysae)</div>
 </div></div>
 
 <div id="alStrip" class="hide" role="status" aria-live="polite"><span class="k"></span><div class="tx"><div class="t1"></div><div class="t2"></div></div><span class="more"></span><button class="cl" aria-label="Fermer">✕</button><span class="bar"></span></div>
@@ -6448,10 +6448,11 @@ setTimeout(function packWait(){ if (S && S.stops && Object.keys(S.stops).length)
 
 /* ====================== Bus urbains : Citalis, Kar’Ouest, Alternéo, Car’Sud, Estival ======================
    Horaires officiels (GTFS transport.data.gouv.fr) préparés chaque semaine dans data/urbain/ par GitHub,
-   gardés sur le téléphone. Positions en direct pour Alternéo et Car’Sud (les seuls réseaux qui les publient). */
+   gardés sur le téléphone. Positions en direct pour Alternéo, Car’Sud et Kar’Ouest (les réseaux qui les publient). */
 const URB_RT = {
   alterneo: 'https://proxy.transport.data.gouv.fr/resource/alterneo-civis-gtfs-rt-vehicle-position',
-  carsud:   'https://zenbus.net/gtfs/rt/poll.proto?src=true&dataset=carsud-reunion'
+  carsud:   'https://zenbus.net/gtfs/rt/poll.proto?src=true&dataset=carsud-reunion',
+  karouest: 'https://pysae.com/api/v2/groups/semto-2/gtfs-rt'      // le flux de l'écran « Kar’Ouest temps réel » (Pysae, comme les cars jaunes)
 };
 const URB_ALL = ['citalis', 'karouest', 'alterneo', 'carsud', 'estival', 'papang'];
 let urbOn = {};
@@ -6625,7 +6626,7 @@ function urbStopPopup(N, i, ll){
   if (N.rt){ urbRtFetch(N.id).then(paint).catch(() => {}); }
 }
 
-/* ---------- bus en direct (Alternéo, Car’Sud) ---------- */
+/* ---------- bus en direct (Alternéo, Car’Sud, Kar’Ouest) ---------- */
 async function urbRtFetch(id){
   if (urb.rtBusy[id]) return urb.rtBusy[id];
   return urb.rtBusy[id] = (async () => {
@@ -6786,7 +6787,7 @@ function renderUrbBoard(card, g){
   });
   card.innerHTML = head + lineBtns + src + `<table class="board"><thead><tr><th>Départ</th><th>Ligne</th><th>Direction</th><th>Horaire</th><th>Info</th></tr></thead><tbody>${html}</tbody></table>`;
 }
-/* ---------- passer la main à Transit (réseaux sans direct ouvert : Citalis, Kar’Ouest, Estival) ---------- */
+/* ---------- passer la main à Transit (réseaux sans direct ouvert : Citalis, Estival) ---------- */
 // Adresse officielle de Transit (transitapp.com/apis) : ouvre l'appli sur les lignes autour d'un point, sans clé ni copie de données.
 const TRANSIT_STORE = /android/i.test(navigator.userAgent) ? 'https://play.google.com/store/apps/details?id=com.thetransitapp.droid' : 'https://apps.apple.com/app/id498151501';
 const transitBtn = (lat, lon) => `<button class="see transit-go" data-transit="${(+lat).toFixed(5)},${(+lon).toFixed(5)}" title="${tr('Ce réseau ne publie pas ses bus en direct : Transit les montre')}">📡 ${tr('Voir en direct dans Transit')}</button>`;
@@ -7203,8 +7204,8 @@ setTimeout(nsShow, 400);
 
 
 /* ---------- ≈ Bus estimés : où devrait être chaque bus d'après l'horaire officiel ----------
-   Citalis, Kar’Ouest et Estival ne publient pas la position de leurs bus : on la déduit des horaires
-   (entre l'arrêt précédent et le suivant, le long du tracé de la ligne). Pour Alternéo et Car’Sud,
+   Citalis et Estival ne publient pas la position de leurs bus : on la déduit des horaires
+   (entre l'arrêt précédent et le suivant, le long du tracé de la ligne). Pour Alternéo, Car’Sud et Kar’Ouest,
    seulement pour les courses dont le bus n'émet pas. */
 // coupés par défaut (25/11) : à Saint-Denis, des dizaines de « ≈ » cachaient les cars jaunes ; à cocher dans ⚙️ › Affichage
 let urbEstOn = false;

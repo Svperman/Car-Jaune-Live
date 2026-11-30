@@ -144,7 +144,8 @@ function getRealtime() {
  */
 const URBAN_RT = {
   alterneo: ['https://proxy.transport.data.gouv.fr/resource/alterneo-civis-gtfs-rt-vehicle-position'],
-  carsud:   ['https://zenbus.net/gtfs/rt/poll.proto?src=true&dataset=carsud-reunion']
+  carsud:   ['https://zenbus.net/gtfs/rt/poll.proto?src=true&dataset=carsud-reunion'],
+  karouest: ['https://pysae.com/api/v2/groups/semto-2/gtfs-rt']     // écran « Kar'Ouest temps réel » (Pysae)
 };
 function getUrbanRt(net) {
   const urls = URBAN_RT[net];
@@ -1083,7 +1084,7 @@ function weight_(row) { return (row || []).reduce(function (a, c) { return a + (
 /* ------------------------------------------------------------------ */
 /*  Version du serveur (l'appli affiche un voyant « à jour »)          */
 /* ------------------------------------------------------------------ */
-const SERVER_VERSION = '2026-11-25.1';
+const SERVER_VERSION = '2026-11-30.1';
 function getVersion() {
   let trigger = false;
   try { trigger = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'pushTick'; }); } catch (e) {}

@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 export const NETS = [
   { id: 'citalis',  name: 'Citalis',   zone: 'Nord · CINOR',   color: 'E30613',
     url: 'https://www.data.gouv.fr/api/1/datasets/r/fc065c47-8644-4941-a8ca-4d8322a45749' },
-  { id: 'karouest', name: 'Kar’Ouest', zone: 'Ouest · TCO',    color: '0081C6',
+  { id: 'karouest', name: 'Kar’Ouest', zone: 'Ouest · TCO',    color: '0081C6', rt: true,
     url: 'https://www.data.gouv.fr/api/1/datasets/r/c9c2f609-d0cd-4233-ad1b-cf86b9bf2dc8' },
   { id: 'alterneo', name: 'Alternéo',  zone: 'Sud · CIVIS',    color: '00A3A6', rt: true,
     url: 'https://transport.data.gouv.fr/resources/80676/download' },
