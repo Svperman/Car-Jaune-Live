@@ -1,0 +1,19 @@
+# Diagnostic ponctuel d'un flux temps réel (à la demande, sans effet sur l'appli)
+name: Diagnostic flux temps réel
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: 'Adresse du flux GTFS-RT', required: true }
+      reseau: { description: 'Réseau de l’appli (data/urbain/<reseau>.json)', required: true }
+permissions: { contents: read }
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: |
+          npm init -y >/dev/null && npm install --no-save gtfs-realtime-bindings@1.1.1
+          node tools/diag-rt.mjs "${{ inputs.url }}" "data/urbain/${{ inputs.reseau }}.json"
