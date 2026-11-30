@@ -147,7 +147,10 @@ await t('Alternéo : bus en direct (via serveur)', async () => {
   return (r[0] === 'srv' && r[1] === 1 && r[2] >= 1 && r[3] === 240) || JSON.stringify(r);
 });
 await t('Kar’Ouest : bus en direct, reconnu par son numéro de course, sans bouton Transit', async () => {
-  await page.evaluate("map.setView([-21.0094, 55.2697], 14, { animate:false }); urb.rtAt = {}; urb.mode.karouest = 'srv'; 1");   // données simulées (sur GitHub, le vrai flux répondrait)
+  // le vrai flux est bloqué : l'appli passe par le serveur (simulé), le résultat ne dépend pas de l'heure ni d'internet
+  await page.route(/semto-2\/gtfs-rt/, r => r.abort());
+  await page.evaluate("urb.rtBusy = {}; urb.veh = {}; urb.mode.karouest = ''; map.setView([-21.0094, 55.2697], 14, { animate:false }); urb.rtAt = {}; 1");
+  await page.waitForTimeout(800);
   await page.evaluate("urbRtFetch('karouest')");
   const r = await page.evaluate(`(async () => { const v = urb.veh.karouest && urb.veh.karouest.list[0]; const N = await urbLoad('karouest'); map.closePopup(); urbStopPopup(N, 0);
     await new Promise(r => setTimeout(r, 200)); const tb = !!document.querySelector('.leaflet-popup-content [data-transit]'); map.closePopup();
