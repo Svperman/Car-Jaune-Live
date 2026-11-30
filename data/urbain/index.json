@@ -1,5 +1,5 @@
 {
- "builtAt": 1795611567839,
+ "builtAt": 1796019004327,
  "nets": [
   {
    "id": "citalis",
@@ -18,15 +18,15 @@
    "lines": 71,
    "stops": 1618,
    "trips": 9591,
-   "kb": 423,
-   "v": "0a29825720"
+   "kb": 422,
+   "v": "1c05bfc175"
   },
   {
    "id": "karouest",
    "name": "Kar’Ouest",
    "zone": "Ouest · TCO",
    "color": "0081C6",
-   "rt": false,
+   "rt": true,
    "bbox": [
     -21.25053,
     55.21878,
@@ -38,8 +38,8 @@
    "lines": 76,
    "stops": 2283,
    "trips": 4297,
-   "kb": 597,
-   "v": "f85a6accba"
+   "kb": 749,
+   "v": "f8436839b3"
   },
   {
    "id": "alterneo",
@@ -53,13 +53,13 @@
     -21.11713,
     55.58829
    ],
-   "from": "20261124",
+   "from": "20261129",
    "to": "20270228",
    "lines": 68,
    "stops": 2350,
    "trips": 10483,
    "kb": 636,
-   "v": "b64c613dbc"
+   "v": "87eea4d55e"
   },
   {
    "id": "carsud",
@@ -79,7 +79,7 @@
    "stops": 2139,
    "trips": 1352,
    "kb": 276,
-   "v": "046cce5763"
+   "v": "925678635d"
   },
   {
    "id": "estival",
