@@ -1,0 +1,21 @@
+# Diagnostic : la vraie appli en ligne, bus urbains en direct (à la demande, sans effet sur l'appli)
+name: Diagnostic appli en ligne
+on:
+  workflow_dispatch:
+    inputs:
+      lat: { default: '-21.0094' }
+      lon: { default: '55.2697' }
+      zoom: { default: '14' }
+permissions: { contents: read }
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources || true
+          npm init -y >/dev/null && npm install --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+          node tools/diag-live.mjs ${{ inputs.lat }} ${{ inputs.lon }} ${{ inputs.zoom }}
