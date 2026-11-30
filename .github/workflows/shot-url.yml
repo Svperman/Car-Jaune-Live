@@ -1,0 +1,21 @@
+# Photographier une page web (à la demande) — les images sont dans les artefacts du passage
+name: Photographier une page
+on:
+  workflow_dispatch:
+    inputs:
+      url: { required: true }
+permissions: { contents: read }
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources || true
+          npm init -y >/dev/null && npm install --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+          node tools/shot-url.mjs "${{ inputs.url }}" page.png
+          echo "IMG1 $(base64 -w0 page.png)"
+          echo "IMG2 $(base64 -w0 page-2.png)"
