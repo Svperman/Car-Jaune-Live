@@ -1,12 +1,12 @@
 {
- "builtAt": 1796019004327,
+ "builtAt": 1796025514944,
  "nets": [
   {
    "id": "citalis",
    "name": "Citalis",
    "zone": "Nord · CINOR",
    "color": "E30613",
-   "rt": false,
+   "rt": true,
    "bbox": [
     -20.97427,
     55.39139,
@@ -18,8 +18,8 @@
    "lines": 71,
    "stops": 1618,
    "trips": 9591,
-   "kb": 422,
-   "v": "1c05bfc175"
+   "kb": 768,
+   "v": "96c3f21334"
   },
   {
    "id": "karouest",
