@@ -146,12 +146,21 @@ await t('Alternéo : bus en direct (via serveur)', async () => {
   console.log('    ', JSON.stringify(r));
   return (r[0] === 'srv' && r[1] === 1 && r[2] >= 1 && r[3] === 240) || JSON.stringify(r);
 });
+await t('Kar’Ouest : bus en direct, reconnu par son numéro de course, sans bouton Transit', async () => {
+  await page.evaluate("map.setView([-21.0094, 55.2697], 14, { animate:false }); urb.rtAt = {}; 1");
+  await page.evaluate("urbRtFetch('karouest')");
+  const r = await page.evaluate(`(async () => { const v = urb.veh.karouest && urb.veh.karouest.list[0]; const N = await urbLoad('karouest'); map.closePopup(); urbStopPopup(N, 0);
+    await new Promise(r => setTimeout(r, 200)); const tb = !!document.querySelector('.leaflet-popup-content [data-transit]'); map.closePopup();
+    return [N.rt, (N.tripIds || []).length > 100, urb.veh.karouest && urb.veh.karouest.list.length, v && v.delay, v && v.route && v.route.s, tb]; })()`);
+  return (r[0] === true && r[1] && r[2] === 1 && r[3] === 240 && !!r[4] && r[5] === false) || JSON.stringify(r);
+});
 await t('décocher un réseau le masque', async () => {
   await page.evaluate("setView('map'); 1");
   await page.evaluate(`(() => { const c = document.querySelector('[data-urb="alterneo"]'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles:true })); })()`);
   await page.waitForTimeout(200);
-  const r = await page.evaluate('[urbVehLayer.getLayers().length, (urb.veh.carsud ? urb.veh.carsud.list.length : 0), JSON.parse(localStorage.getItem("cj_urb")).alterneo]');
-  return (r[0] === r[1] && r[2] === false) || JSON.stringify(r);
+  // plus aucun bus Alternéo sur la carte (les autres réseaux en direct, Car’Sud et Kar’Ouest, peuvent rester)
+  const r = await page.evaluate('[urbVehLayer.getLayers().filter(m => /Altern/.test((m.options && (m.options.title || (m.options.icon && m.options.icon.options && m.options.icon.options.html))) || "")).length, JSON.parse(localStorage.getItem("cj_urb")).alterneo]');
+  return (r[0] === 0 && r[1] === false) || JSON.stringify(r);
 });
 await page.screenshot({ path: 'test-urbain.png' });
 errs.forEach(e => fails.push('erreur JS : ' + e));
