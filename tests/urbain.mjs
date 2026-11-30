@@ -157,6 +157,16 @@ await t('Kar’Ouest : bus en direct, reconnu par son numéro de course, sans bo
     return [N.rt, (N.tripIds || []).length > 100, urb.veh.karouest && urb.veh.karouest.list.length, v && v.delay, v && v.route && v.route.s, tb]; })()`);
   return (r[0] === true && r[1] && r[2] === 1 && r[3] === 240 && !!r[4] && r[5] === false) || JSON.stringify(r);
 });
+await t('bus urbain en direct : glisse vers sa nouvelle position (même marqueur, pas de saut)', async () => {
+  const r = await page.evaluate(`(async () => {
+    const v = urb.veh.karouest.list[0], k = [...urbMk.keys()].find(x => x.startsWith('karouest|')), mk = urbMk.get(k);
+    const a = mk.getLatLng(), to = [a.lat + 0.003, a.lng + 0.003];
+    urb.veh.karouest = { list: [Object.assign({}, v, { lat: to[0], lon: to[1] })], byTrip: {} }; urbDrawVeh();
+    await new Promise(r => setTimeout(r, 2500)); const mid = urbMk.get(k).getLatLng();
+    await new Promise(r => setTimeout(r, 4500)); const fin = urbMk.get(k).getLatLng();
+    return [urbMk.get(k) === mk, mid.lat > a.lat + 0.0003 && mid.lat < to[0] - 0.0003, Math.abs(fin.lat - to[0]) < 1e-6]; })()`);
+  return (r[0] && r[1] && r[2]) || JSON.stringify(r);
+});
 await t('décocher un réseau le masque', async () => {
   await page.evaluate("setView('map'); 1");
   await page.evaluate(`(() => { const c = document.querySelector('[data-urb="alterneo"]'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles:true })); })()`);
