@@ -119,6 +119,26 @@ for (const [nom, vp] of [['téléphone', { width: 390, height: 844 }], ['ordinat
     const r = await page.evaluate(`[view, map.getBounds().contains([-20.9037, 55.4835]), [...document.querySelectorAll('.pap-tt')].map(x => x.textContent.replace('🚡', '').trim())]`);
     return (r[0] === 'map' && r[1] && r[2].length === 5 && new Set(r[2]).size === 5) || JSON.stringify(r);
   });
+  await t(P + 'onglets Lignes / Arrêts (façon Kar’Ouest) : liste, recherche, ligne ouverte avec tracé et arrêts', async () => {
+    const r = await page.evaluate(`(async () => {
+      setView('map'); onBus = null; nsSetTab('lignes');
+      const nCJ = document.querySelectorAll('#nsList [data-ln^="cj|"]').length;
+      const q = document.querySelector('#nsQ'); q.value = 'e1'; q.dispatchEvent(new Event('input'));
+      const filt = [...document.querySelectorAll('#nsList [data-ln^="cj|"] .ln-b')].map(b => b.textContent);
+      q.value = ''; q.dispatchEvent(new Event('input'));
+      const more = document.querySelector('[data-lnnet="karouest"]'); if (more) more.click(); await urbLoad('karouest'); nsTabRender(); await new Promise(r => setTimeout(r, 300));
+      const nKO = document.querySelectorAll('#nsList [data-ln^="karouest|"]').length;
+      document.querySelector('#nsList [data-ln^="karouest|"]').click(); await new Promise(r => setTimeout(r, 300));
+      const stops = document.querySelectorAll('#nsList [data-lnstop]').length, drawn = lineFocus.getLayers().length, dim = document.querySelector('#map').classList.contains('lnfocus-on');
+      document.querySelector('[data-lnback]').click();
+      const back = !!document.querySelector('#nsList [data-ln]') && lineFocus.getLayers().length === 0;
+      nsSetTab('arrets'); q.value = 'gare'; q.dispatchEvent(new Event('input'));
+      const st = [...document.querySelectorAll('#nsList [data-lnstop]')].map(b => b.dataset.lnstop);
+      document.querySelector('#nsList [data-lnstop]').click(); await new Promise(r => setTimeout(r, 300));
+      const v = view; setView('map'); nsSetTab('autour');
+      return [nCJ, filt.join(','), nKO, stops, drawn, dim, back, st.length, st.every(x => /gare/i.test(x)), v, document.querySelector('#nsSearch').hidden]; })()`);
+    return (r[0] >= 3 && /^E1/.test(r[1]) && !/O1/.test(r[1]) && r[2] > 10 && r[3] >= 2 && r[4] > 2 && r[5] && r[6] && r[7] > 0 && r[8] && r[9] === 'board' && r[10] === false) || JSON.stringify(r);
+  });
   await t(P + 'aucune erreur JavaScript', async () => errs.length === 0 || errs.join(' | '));
   await ctx.close();
 }

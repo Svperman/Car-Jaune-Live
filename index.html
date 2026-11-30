@@ -1081,6 +1081,35 @@
   .ns-search b{color:var(--titre);font-weight:700}
   .ns-me{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:var(--jaune);color:#222;font-size:19px;cursor:pointer}
   .leaflet-tooltip.pap-tt{font-weight:800;font-size:12.5px;padding:2px 7px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  /* onglets du panneau (façon écran Kar’Ouest temps réel) : Autour · Lignes · Arrêts */
+  .ns-tabs{flex:none;display:flex;gap:4px;margin:0 14px 8px;padding:3px;border-radius:12px;background:var(--fond)}
+  .ns-tabs button{flex:1;border:0;background:none;border-radius:9px;padding:7px 4px;font:inherit;font-size:13.5px;font-weight:700;color:var(--gris);cursor:pointer}
+  .ns-tabs button.on{background:var(--carte);color:var(--titre);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .nsheet.go .ns-tabs,.nsheet.go .ns-find{display:none}
+  .ns-find{flex:none;display:flex;align-items:center;gap:8px;margin:0 14px 8px;height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--ligne);background:var(--carte)}
+  .ns-find[hidden],.ns-search[hidden],.ns-chips[hidden],.ns-h[hidden]{display:none!important}
+  /* une ligne ouverte : le reste du réseau s'efface pour qu'elle ressorte */
+  #map.lnfocus-on .leaflet-urb-pane,#map.lnfocus-on .leaflet-overlay-pane{opacity:.22;transition:opacity .3s}
+  .ns-find input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:16px;color:var(--texte);outline:none}
+  .ns-find button{border:0;background:none;font-size:15px;color:var(--gris);cursor:pointer;padding:4px}
+  .ln-row{width:100%;display:flex;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--ligne);background:none;padding:11px 6px;font:inherit;text-align:left;color:var(--texte);cursor:pointer}
+  .ln-row:active{background:var(--fond)}
+  .ln-row .ln-b{flex:none;min-width:30px;height:26px;padding:0 6px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13.5px}
+  .ln-row .ln-n{flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ln-row .ln-n small{display:block;font-size:12px;font-weight:500;color:var(--gris)}
+  .ln-row .ln-c{flex:none;color:var(--gris);font-size:18px}
+  .ln-row .ln-live{flex:none;font-size:12px;font-weight:700;color:var(--ok)}
+  .ln-sec{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--gris);text-transform:uppercase;letter-spacing:.05em;margin:14px 6px 2px}
+  .ln-sec .urb-dot{width:10px;height:10px}
+  .ln-more{width:100%;border:1px dashed var(--ligne);background:none;border-radius:10px;padding:10px;margin:6px 0;font:inherit;font-weight:700;color:var(--titre);cursor:pointer}
+  .ln-head{display:flex;align-items:center;gap:10px;margin:2px 4px 4px}
+  .ln-back{border:0;background:var(--fond);border-radius:10px;width:36px;height:36px;font-size:18px;cursor:pointer;color:var(--titre);flex:none}
+  .ln-head b{font-size:17px;color:var(--titre)}
+  .ln-sub{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ok);font-weight:700;margin:0 6px 6px}
+  .ln-sub.off{color:var(--gris);font-weight:600}
+  .ln-dirs{display:flex;gap:6px;margin:4px 4px 6px;flex-wrap:wrap}
+  .ln-dirs button{border:1px solid var(--ligne);background:var(--carte);border-radius:16px;padding:5px 12px;font:inherit;font-size:13px;color:var(--texte);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ln-dirs button.on{background:var(--titre);color:var(--carte);border-color:var(--titre)}
   .ns-chips{flex:none;display:flex;gap:8px;padding:0 14px 8px;overflow-x:auto}
   .ns-chip{flex:none;border:0;border-radius:18px;background:var(--fond);color:var(--titre);font:inherit;font-size:14px;font-weight:700;padding:7px 14px;cursor:pointer}
   .ns-chip:active{transform:scale(.96)}
@@ -1184,7 +1213,11 @@
       <div class="nsheet" id="nearSheet" data-snap="mid" hidden>
         <button class="ns-grab" id="nsGrab" aria-label="Agrandir ou réduire la liste"><i></i></button>
         <div class="ns-top"><button class="ns-menu" id="nsMenu" title="Menu" aria-label="Menu">🚌</button><button class="ns-search" id="nsSearch">🔎 <b>Où vas-tu ?</b></button><button class="ns-me" id="nsMe" title="Autour de ma position" aria-label="Autour de ma position">📍</button></div>
-        <div class="ns-chips"><button class="ns-chip" data-go-papang>🚡 <span>Téléphérique Papang</span></button></div>
+        <div class="ns-tabs" role="tablist" aria-label="Panneau">
+          <button role="tab" class="on" data-nstab="autour" aria-selected="true">📍 Autour</button><button role="tab" data-nstab="lignes" aria-selected="false">🚌 Lignes</button><button role="tab" data-nstab="arrets" aria-selected="false">🚏 Arrêts</button>
+        </div>
+        <div class="ns-find" id="nsFind" hidden><span aria-hidden="true">🔎</span><input id="nsQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Rechercher une ligne" aria-label="Rechercher"><button id="nsQx" aria-label="Effacer la recherche" hidden>✕</button></div>
+        <div class="ns-chips" id="nsChips"><button class="ns-chip" data-go-papang>🚡 <span>Téléphérique Papang</span></button></div>
         <div class="ns-h"><b id="nsTitle">Autour de toi</b><small id="nsWhere"></small></div>
         <div class="ns-list" id="nsList" aria-live="polite"></div>
       </div>
@@ -1659,7 +1692,7 @@ const I18N_FRAG = {
   'Part de':'Leaves','Arrive à':'Arrives at','Prochain arrêt :':'Next stop:','prochain arrêt':'next stop','Prochain arrêt':'Next stop','Parti à':'Left at',
   'Réseau fermé · horaires théoriques':'Network closed · scheduled times','actualisation auto':'auto refresh','Temps réel à':'Real time at','Temps réel':'Real time',
   'Pas vu en circulation':'Not seen running','peut-être supprimé':'maybe cancelled','estimé (position GPS)':'estimated (GPS position)','Pas d’info retard':'No delay info',
-  'Aucun départ prévu à cet arrêt dans les prochaines 24 h.':'No departure from this stop in the next 24 h.','Aucun départ dans les prochaines heures.':'No departure in the next few hours.','Aucun départ prévu dans les prochaines heures.':'No departure planned in the next few hours.','Voir en direct dans Transit':'See live in Transit','Autour de toi':'Around you','ta position':'your location','centre de la carte':'map centre','Je cherche les lignes autour…':'Looking for lines nearby…','Aucune ligne ne passe près de toi dans les 3 prochaines heures.':'No line stops near you in the next 3 hours.','Aucune ligne ici. Déplace la carte, ou montre ta position.':'No line here. Move the map, or show your location.','Ma position':'My location','Où vas-tu ?':'Where to?','Téléphérique':'Cable car','Téléphérique Papang':'Papang cable car','Téléphérique indisponible pour le moment (pas de connexion ?).':'Cable car unavailable right now (no connection?).','Menu':'Menu','ce mois-ci':'this month','voir mon bilan':'see my summary','Aucun trajet !':'No trip yet!','le mode':'the','s’allume tout seul dans le car':'mode turns on by itself on the bus','Se déplacer':'Get around','Cars jaunes':'Yellow buses','Bus de ville':'City buses','Vue simple':'Simple view','Favoris':'Favourites','Mes lignes':'My lines','Arrêts favoris':'Favourite stops','Trajets favoris':'Favourite trips','vers':'to','Tu es dans ce car':'You are on this bus','Descends à':'Get off at','Touche l’arrêt où tu descends : je te préviens juste avant.':'Tap the stop where you get off: I will warn you just before.','ton arrêt':'your stop','prochain':'next','Ce réseau ne publie pas ses bus en direct : Transit les montre':'This network does not publish live buses: Transit shows them','Transit ne s’est pas ouvert : touche ici pour l’installer':'Transit did not open: tap here to install it','Aucun départ prévu à cet arrêt dans les prochaines heures.':'No departure from this stop in the next few hours.',
+  'Aucun départ prévu à cet arrêt dans les prochaines 24 h.':'No departure from this stop in the next 24 h.','Aucun départ dans les prochaines heures.':'No departure in the next few hours.','Aucun départ prévu dans les prochaines heures.':'No departure planned in the next few hours.','Voir en direct dans Transit':'See live in Transit','Autour de toi':'Around you','ta position':'your location','centre de la carte':'map centre','Je cherche les lignes autour…':'Looking for lines nearby…','Aucune ligne ne passe près de toi dans les 3 prochaines heures.':'No line stops near you in the next 3 hours.','Aucune ligne ici. Déplace la carte, ou montre ta position.':'No line here. Move the map, or show your location.','Ma position':'My location','Où vas-tu ?':'Where to?','Rechercher une ligne':'Search a line','Rechercher un arrêt':'Search a stop','véhicules en temps réel':'vehicles live','véhicule en temps réel':'vehicle live','Aucun véhicule en temps réel pour le moment':'No live vehicle right now','Voir les lignes':'See the lines of','Aucune ligne ne correspond.':'No matching line.','Aucun arrêt ne correspond.':'No matching stop.','Les plus proches de toi':'Closest to you','Les plus proches du centre de la carte':'Closest to the map centre','Retour aux lignes':'Back to lines','Arrêts de cette ligne indisponibles.':'Stops of this line unavailable.','Téléphérique':'Cable car','Téléphérique Papang':'Papang cable car','Téléphérique indisponible pour le moment (pas de connexion ?).':'Cable car unavailable right now (no connection?).','Menu':'Menu','ce mois-ci':'this month','voir mon bilan':'see my summary','Aucun trajet !':'No trip yet!','le mode':'the','s’allume tout seul dans le car':'mode turns on by itself on the bus','Se déplacer':'Get around','Cars jaunes':'Yellow buses','Bus de ville':'City buses','Vue simple':'Simple view','Favoris':'Favourites','Mes lignes':'My lines','Arrêts favoris':'Favourite stops','Trajets favoris':'Favourite trips','vers':'to','Tu es dans ce car':'You are on this bus','Descends à':'Get off at','Touche l’arrêt où tu descends : je te préviens juste avant.':'Tap the stop where you get off: I will warn you just before.','ton arrêt':'your stop','prochain':'next','Ce réseau ne publie pas ses bus en direct : Transit les montre':'This network does not publish live buses: Transit shows them','Transit ne s’est pas ouvert : touche ici pour l’installer':'Transit did not open: tap here to install it','Aucun départ prévu à cet arrêt dans les prochaines heures.':'No departure from this stop in the next few hours.',
   'Plus de départ prévu aujourd’hui.':'No more departures today.','Aucun car direct de':'No direct bus from','dans les prochaines 24 h':'in the next 24 h',
   'Plus rapide avec une correspondance':'Faster with a connection','Avec une correspondance':'With a connection','changement à':'change at','d’attente':'wait',
   'à pied':'on foot','départ':'departure','Voir le car':'See the bus','📍 Voir le car':'📍 See the bus','Dernier car':'Last bus','dernier car':'last bus',
@@ -7027,7 +7060,7 @@ function nsShow(){
   const el = $('#nearSheet'); if (!el) return;
   let y0 = 0, h0 = 0, t0 = 0, moved = false, on = false;
   const start = e => {
-    if (!nsPhone() || e.target.closest('.ns-top button')) return;
+    if (!nsPhone() || e.target.closest('.ns-top button, .ns-tabs, .ns-find')) return;
     on = true; moved = false; y0 = e.clientY; h0 = el.getBoundingClientRect().height; t0 = Date.now();
     el.classList.add('drag');
   };
@@ -7142,6 +7175,132 @@ async function goPapang(){
 document.addEventListener('click', e => { if (e.target.closest('[data-go-papang]')) goPapang(); });
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#menuOv').hidden) closeMenu(); });
+
+/* ====================== Onglets « Lignes » et « Arrêts » du panneau (façon écran Kar’Ouest temps réel, 30/11) ======================
+   Lignes : toutes les lignes (cars jaunes puis chaque réseau de bus), recherche ; une ligne → son tracé en couleur sur la carte,
+   ses véhicules en temps réel, ses arrêts dans l'ordre (sens aller / retour). Arrêts : recherche, ou les plus proches. */
+ns.tab = 'autour'; ns.line = null;
+const lineFocus = L.layerGroup().addTo(map);
+const lnPane = map.createPane('lnfocus'); lnPane.style.zIndex = 430;            // au-dessus des tracés, sous les cars
+const natCmp = (a, b) => String(a).localeCompare(String(b), 'fr', { numeric: true });
+function nsSetTab(tab){
+  ns.tab = tab; ns.line = null; lineFocus.clearLayers(); $('#map').classList.remove('lnfocus-on');
+  document.querySelectorAll('[data-nstab]').forEach(b => { const on = b.dataset.nstab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  const autour = tab === 'autour';
+  $('#nsFind').hidden = autour; $('#nsChips').hidden = !autour; $('#nsSearch').hidden = !autour;
+  $('.ns-h').hidden = !autour;
+  if (!autour){ $('#nsQ').value = ''; $('#nsQx').hidden = true; $('#nsQ').placeholder = tr(tab === 'lignes' ? 'Rechercher une ligne' : 'Rechercher un arrêt'); }
+  if (nsPhone() && !autour && ns.snap === 'mini') nsSetSnap('mid');
+  $('#nsList').scrollTop = 0;
+  if (autour){ ns.at = 0; nsRefresh(); } else nsTabRender();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-nstab]'); if (b){ nsSetTab(b.dataset.nstab); return; }
+  const l = e.target.closest('[data-ln]'); if (l){ openLine(l.dataset.ln); return; }
+  const n = e.target.closest('[data-lnnet]'); if (n){ ns.openNet = n.dataset.lnnet; urbLoad(n.dataset.lnnet).then(nsTabRender); nsTabRender(); return; }
+  if (e.target.closest('[data-lnback]')){ ns.line = null; lineFocus.clearLayers(); $('#map').classList.remove('lnfocus-on'); nsTabRender(); return; }
+  const d = e.target.closest('[data-lndir]'); if (d && ns.line){ ns.line.dir = +d.dataset.lndir; renderLine(true); return; }
+  const st = e.target.closest('[data-lnstop]'); if (st){ const g = anyStopGroup(st.dataset.lnstop); if (g){ $('#stopInput').value = g.name; selectStop(g); setView('board'); } return; }
+});
+$('#nsQ').addEventListener('input', () => { $('#nsQx').hidden = !$('#nsQ').value; ns.line = null; lineFocus.clearLayers(); $('#map').classList.remove('lnfocus-on'); nsTabRender(); });
+$('#nsQx').addEventListener('click', () => { $('#nsQ').value = ''; $('#nsQx').hidden = true; nsTabRender(); $('#nsQ').focus(); });
+
+/** Toutes les lignes connues : cars jaunes + lignes des réseaux de bus déjà chargés. */
+function allLines(){
+  const out = [];
+  Object.keys(S.routes || {}).forEach(rid => { const r = S.routes[rid]; out.push({ key: 'cj|' + rid, net: '', s: r.s, name: r.l || '', c: r.c, t: r.t }); });
+  out.sort((a, b) => natCmp(a.s, b.s));
+  ((urb.index && urb.index.nets) || []).forEach(n => {
+    const N = urb.nets[n.id]; if (!N) return;
+    N.R.map((r, i) => ({ key: n.id + '|' + i, net: n.id, netName: n.name, s: r.s, name: r.l || r.long || '', c: r.c, t: r.t })).sort((a, b) => natCmp(a.s, b.s)).forEach(x => out.push(x));
+  });
+  return out;
+}
+function lineLive(key){
+  const [net, id] = key.split('|');
+  if (net === 'cj') return vehicles.filter(v => v.routeId === id).length;
+  const N = urb.nets[net], V = urb.veh[net]; if (!N || !V) return 0;
+  return V.list.filter(v => v.route === N.R[+id]).length;
+}
+const lnRow = (x, sub) => { const live = lineLive(x.key);
+  return `<button class="ln-row" data-ln="${esc(x.key)}"><span class="ln-b" style="background:#${esc(x.c || 'F6BE00')};color:#${esc(x.t || '222222')}">${esc(x.s)}</span>
+    <span class="ln-n">${esc(x.name || ('Ligne ' + x.s))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${live ? `<span class="ln-live" title="${tr('véhicules en temps réel')}">📡 ${live}</span>` : ''}<span class="ln-c" aria-hidden="true">›</span></button>`; };
+function nsTabRender(){
+  if (ns.tab === 'autour' || $('#nearSheet').hidden) return;
+  if (ns.line) return renderLine();
+  const box = $('#nsList'), q = norm($('#nsQ').value);
+  if (ns.tab === 'lignes'){
+    const L0 = allLines(), hit = x => !q || norm(x.s + ' ' + x.name + ' ' + (x.netName || 'car jaune')).includes(q);
+    let h = `<div class="ln-sec"><span class="urb-dot" style="background:#F6BE00"></span>Car Jaune</div>` + L0.filter(x => !x.net && hit(x)).map(x => lnRow(x)).join('');
+    ((urb.index && urb.index.nets) || []).forEach(n => {
+      const rows = L0.filter(x => x.net === n.id && hit(x));
+      h += `<div class="ln-sec"><span class="urb-dot" style="background:#${esc(n.color)}"></span>${esc(n.name)}${n.rt ? ' 📡' : ''}</div>`;
+      if (!urb.nets[n.id]) h += `<button class="ln-more" data-lnnet="${esc(n.id)}">${urb.loading[n.id] ? tr('Chargement…') : tr('Voir les lignes') + ' ' + esc(n.name)}</button>`;
+      else h += rows.length ? rows.map(x => lnRow(x)).join('') : `<div class="ns-empty">${tr('Aucune ligne ne correspond.')}</div>`;
+    });
+    box.innerHTML = h;
+  } else {
+    const p = nsWhere();
+    let list = [];
+    (stopGroups || []).forEach(g => list.push({ name: g.name, lat: g.lat, lon: g.lon, net: 'Car Jaune' }));
+    (urbStopGroups || []).forEach(g => list.push({ name: g.name, lat: g.lat, lon: g.lon, net: (g.name.split(' · ')[1] || '') }));
+    list = list.filter(x => x.lat != null);
+    if (q) list = list.filter(x => norm(x.name).includes(q)).sort((a, b) => norm(a.name).indexOf(q) - norm(b.name).indexOf(q) || natCmp(a.name, b.name));
+    else list.forEach(x => x.d = distM(p.lat, p.lon, x.lat, x.lon)), list.sort((a, b) => a.d - b.d);
+    list = list.slice(0, 60);
+    box.innerHTML = (q ? '' : `<div class="ln-sec">${p.me ? tr('Les plus proches de toi') : tr('Les plus proches du centre de la carte')}</div>`)
+      + (list.length ? list.map(x => `<button class="ln-row" data-lnstop="${esc(x.name)}"><span class="ln-b" style="background:var(--fond);color:var(--titre)">🚏</span>
+        <span class="ln-n">${esc(x.name.replace(/ · [^·]+$/, ''))}<small>${esc(x.net)}${x.d != null ? ' · ' + (x.d < 1000 ? Math.round(x.d / 10) * 10 + ' m' : (x.d / 1000).toFixed(1).replace('.', ',') + ' km') : ''}</small></span><span class="ln-c" aria-hidden="true">›</span></button>`).join('')
+        : `<div class="ns-empty">${tr('Aucun arrêt ne correspond.')}</div>`);
+  }
+}
+/** Les arrêts d'une ligne dans l'ordre, pour chaque sens. */
+function lineDirs(key){
+  const [net, id] = key.split('|');
+  if (net === 'cj'){
+    return ((S.routeStops || {})[id] || []).filter(l => l && l.length > 1).map(l => l.map(sid => ({ name: (S.stops[sid] || [])[0] || '', lat: (S.stops[sid] || [])[1], lon: (S.stops[sid] || [])[2] })).filter(x => x.lat != null));
+  }
+  const N = urb.nets[net]; if (!N) return [];
+  const ri = +id, best = {};
+  N.trips.forEach(t => { if (t[0] !== ri) return; const d = t[6] || 0, pat = N.pats[t[3]]; if (!best[d] || pat.length > best[d].length) best[d] = pat; });
+  return Object.keys(best).sort().map(d => best[d].map(si => ({ name: N.stops[si][0], lat: N.stops[si][1], lon: N.stops[si][2], urbName: N.stops[si][0] + ' · ' + N.name })));
+}
+function openLine(key){
+  const x = allLines().find(l => l.key === key); if (!x) return;
+  ns.line = { key, x, dir: 0 };
+  if (nsPhone() && ns.snap === 'full') nsSetSnap('mid');
+  renderLine(true);
+}
+function renderLine(fit){
+  $('#map').classList.add('lnfocus-on');
+  const { key, x } = ns.line, dirs = lineDirs(key), dir = Math.min(ns.line.dir, Math.max(0, dirs.length - 1)), stops = dirs[dir] || [];
+  const live = lineLive(key), [net, id] = key.split('|');
+  // carte : le tracé de la ligne, épais, dans sa couleur, avec ses arrêts en ronds blancs
+  lineFocus.clearLayers();
+  const col = '#' + (x.c || 'F6BE00');
+  let paths = [];
+  if (net === 'cj') paths = routeLines(id).map(l => l.pts);
+  else { const N = urb.nets[net]; try { paths = ((N && N.shapes && N.shapes[id]) || []).map(decodePoly); } catch(e){ paths = []; } }
+  if (!paths.length && stops.length) paths = [stops.map(s => [s.lat, s.lon])];
+  paths.forEach(p => { L.polyline(p, { pane: 'lnfocus', color: '#fff', weight: 10, opacity: .95, interactive: false }).addTo(lineFocus);
+    L.polyline(p, { pane: 'lnfocus', color: col, weight: 6, opacity: 1, interactive: false }).addTo(lineFocus); });
+  stops.forEach(s => L.circleMarker([s.lat, s.lon], { pane: 'lnfocus', radius: 5, weight: 3, color: col, fillColor: '#fff', fillOpacity: 1 })
+    .bindTooltip(esc(s.name), { direction: 'top', offset: [0, -6] }).on('click', () => { const g = anyStopGroup(s.urbName || s.name); if (g){ $('#stopInput').value = g.name; selectStop(g); setView('board'); } }).addTo(lineFocus));
+  if (fit){
+    const pts = paths.flat().concat(stops.map(s => [s.lat, s.lon]));
+    if (pts.length) try { map.flyToBounds(pts, { paddingTopLeft: [nsPhone() ? 30 : 420, 70], paddingBottomRight: [nsPhone() ? 70 : 60, (nsPhone() ? nsHeight(ns.snap) + nsOff() : 0) + 30], maxZoom: 15, duration: .7 }); } catch(e){}
+  }
+  const ends = dirs.map(d => d.length ? d[d.length - 1].name : '');
+  $('#nsList').innerHTML = `<div class="ln-head"><button class="ln-back" data-lnback aria-label="${tr('Retour aux lignes')}">‹</button>
+      <span class="ln-b" style="background:${esc(col)};color:#${esc(x.t || '222222')};min-width:34px;height:28px;padding:0 7px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800">${esc(x.s)}</span>
+      <b>${esc(x.name || ('Ligne ' + x.s))}</b></div>
+    <div class="ln-sub${live ? '' : ' off'}">${live ? NS_LIVE + ' ' + live + ' ' + (live > 1 ? tr('véhicules en temps réel') : tr('véhicule en temps réel')) : tr('Aucun véhicule en temps réel pour le moment')}</div>
+    ${dirs.length > 1 ? `<div class="ln-dirs">${ends.map((e, i) => `<button data-lndir="${i}" class="${i === dir ? 'on' : ''}">→ ${esc(e)}</button>`).join('')}</div>` : ''}
+    ${stops.map(s => `<button class="ln-row" data-lnstop="${esc(s.urbName || s.name)}"><span class="ln-b" style="background:none"><i style="display:block;width:14px;height:14px;border-radius:50%;border:3px solid ${esc(col)};background:var(--carte)"></i></span><span class="ln-n">${esc(s.name)}</span><span class="ln-c" aria-hidden="true">›</span></button>`).join('')
+      || `<div class="ns-empty">${tr('Arrêts de cette ligne indisponibles.')}</div>`}`;
+}
+// les lignes « en direct » se mettent à jour toutes les 20 s
+setInterval(() => { if (!$('#nearSheet').hidden && !document.hidden && ns.tab === 'lignes'){ if (ns.line){ const el = document.querySelector('.ln-sub'); if (el){ const n = lineLive(ns.line.key); el.classList.toggle('off', !n); el.innerHTML = n ? NS_LIVE + ' ' + n + ' ' + (n > 1 ? tr('véhicules en temps réel') : tr('véhicule en temps réel')) : tr('Aucun véhicule en temps réel pour le moment'); } } } }, 20000);
 $('#nsSearch').addEventListener('click', () => { setView('trip'); setTimeout(() => { const b = $('#tripB'); if (b){ b.focus(); b.select && b.select(); } }, 120); });
 $('#nsMe').addEventListener('click', () => {
   if (!meShown){ setMeShown(true); }
@@ -7196,6 +7355,7 @@ async function nsRefresh(force){
 function nsRender(loading){
   const box = $('#nsList'); if (!box || $('#nearSheet').hidden) return;
   if (nsGoRender()) return;
+  if (ns.tab && ns.tab !== 'autour') return;              // onglet Lignes / Arrêts : leur contenu ne bouge pas tout seul
   const p = ns.pos || nsWhere(), now = Date.now();
   $('#nsWhere').textContent = p.me ? tr('ta position') : tr('centre de la carte');
   if (loading){ box.innerHTML = `<div class="ns-empty">${tr('Je cherche les lignes autour…')}</div>`; return; }
