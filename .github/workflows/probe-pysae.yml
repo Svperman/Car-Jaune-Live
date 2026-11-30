@@ -1,0 +1,18 @@
+# Chercher les flux temps réel Pysae existants (à la demande, sans effet sur l'appli)
+name: Chercher les flux Pysae
+on:
+  workflow_dispatch:
+    inputs:
+      noms: { description: 'Groupes Pysae à essayer (séparés par des espaces)', required: true }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: |
+          npm init -y >/dev/null && npm install --no-save gtfs-realtime-bindings@1.1.1
+          node tools/probe-pysae.mjs ${{ inputs.noms }}
