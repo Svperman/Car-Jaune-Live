@@ -1339,7 +1339,7 @@
 </main>
 
 <footer>
-  <span>Données : Région Réunion · réseau Car Jaune · Citalis, Kar’Ouest, Alternéo, Car’Sud, Estival (transport.data.gouv.fr, Licence Ouverte ; direct Kar’Ouest : Pysae)
+  <span>Données : Région Réunion · réseau Car Jaune · Citalis, Kar’Ouest, Alternéo, Car’Sud, Estival (transport.data.gouv.fr, Licence Ouverte ; direct Kar’Ouest et Citalis : Pysae)
 </span>
   <span>Application personnelle, non affiliée à Car Jaune</span>
 </footer>
@@ -1463,7 +1463,7 @@
       </details>
     </div>
   </details>
-  <div class="set-foot" id="setFoot">Car Jaune Live · application personnelle, non affiliée à Car Jaune<br>Données : Région Réunion · réseau Car Jaune · Citalis, Kar’Ouest, Alternéo, Car’Sud, Estival (transport.data.gouv.fr, Licence Ouverte ; direct Kar’Ouest : Pysae)</div>
+  <div class="set-foot" id="setFoot">Car Jaune Live · application personnelle, non affiliée à Car Jaune<br>Données : Région Réunion · réseau Car Jaune · Citalis, Kar’Ouest, Alternéo, Car’Sud, Estival (transport.data.gouv.fr, Licence Ouverte ; direct Kar’Ouest et Citalis : Pysae)</div>
 </div></div>
 
 <div id="alStrip" class="hide" role="status" aria-live="polite"><span class="k"></span><div class="tx"><div class="t1"></div><div class="t2"></div></div><span class="more"></span><button class="cl" aria-label="Fermer">✕</button><span class="bar"></span></div>
@@ -3579,7 +3579,7 @@ const angDiff = (a, b) => { const d = Math.abs(((a - b) % 360 + 540) % 360 - 180
 let gpsStartAt = 0, gpsLastAt = 0, manualBus = null, busNo = {}, askSeen = {};
 /** « Je suis dans ce car » : confirmé par moi (popup du car ou question en bas de la carte). */
 function confirmBus(id){
-  const v = vehicles.find(x => x.id === id); if (!v) return;
+  const v = rideVeh(id); if (!v) return;
   onBus = id; busCand = null; busLastOk = Date.now(); manualBus = { id, at: Date.now() };
   $('#busAsk').hidden = true; announceBus(v); render();
   try { map.closePopup(); } catch(e){}
@@ -3596,7 +3596,7 @@ function busAskTick(sp){
   const el = $('#busAsk'); if (!el) return;
   const no = id => busNo[id] && Date.now() - busNo[id] < 15 * 60e3;
   const top = !onBus && sp > 3 ? Object.keys(askSeen).filter(id => askSeen[id] >= 15 && !no(id)).sort((a, b) => askSeen[b] - askSeen[a])[0] : null;
-  const v = top ? vehicles.find(x => x.id === top) : null;
+  const v = top ? rideVeh(top) : null;
   const ok = !!v;
   if (!ok){ if (!el.hidden && (onBus || !el.dataset.id || !(askSeen[el.dataset.id] > 5))) el.hidden = true; return; }
   if (!el.hidden && el.dataset.id === v.id) return;
@@ -3623,22 +3623,24 @@ function detectMyBus(){
     return d < busTol(v, sp) && sameWay(v) ? d : null;
   };
   let best = null;
-  if (sp > 3) vehicles.forEach(v => { const d = match(v); if (d != null && (!best || d < best.d)) best = { v, d }; });
+  const VV = detVeh();                                    // cars jaunes + bus de ville en direct
+  if (sp > 3) VV.forEach(v => { const d = match(v); if (d != null && (!best || d < best.d)) best = { v, d }; });
   // pour la question « Tu es dans le … ? » : chaque car qui me colle (et dont je suis sur le tracé) marque des points,
   // même s'il n'est pas le plus proche (en ville, plusieurs cars se croisent : journal du 14/11 dans l'E2)
   if (!onBus && sp > 3){
-    vehicles.forEach(v => {
+    VV.forEach(v => {
       let ok = match(v) != null;
-      if (ok && v.tripId){ try { const G = tripGeom(v.tripId, v.routeId); if (G && G.line) ok = projectOn(G.line, myPos.lat, myPos.lon).d < 90; } catch(e){} }
+      // (bus de ville : le parcours relie les arrêts en ligne droite, d'où une marge plus large)
+      if (ok && v.tripId){ try { const G = tripGeom(v.tripId, v.routeId); if (G && G.line) ok = projectOn(G.line, myPos.lat, myPos.lon).d < (v.urb ? 250 : 90); } catch(e){} }
       askSeen[v.id] = ok ? (askSeen[v.id] || 0) + 1 : Math.max(0, (askSeen[v.id] || 0) - 0.5);
     });
   } else if (onBus) askSeen = {};
-  const cur = onBus ? vehicles.find(v => v.id === onBus) : null;
+  const cur = onBus ? rideVeh(onBus) : null;
   // appli rouverte en plein trajet (journal du 14/11 : O2 oublié à la réouverture) : on reprend le car d'avant
   // s'il était confirmé il y a moins de 10 min et qu'il colle encore à ma position
   if (!onBus && sp > 3){
     let r = null; try { r = JSON.parse(localStorage.getItem('cj_ride') || 'null'); } catch(e){}
-    const v = r && now - r.t < 10 * 60e3 ? vehicles.find(x => x.id === r.id) : null;
+    const v = r && now - r.t < 10 * 60e3 ? rideVeh(r.id) : null;
     if (v && match(v) != null){ onBus = v.id; busCand = null; busLastOk = now; if (r.manual) manualBus = { id: v.id, at: now }; render(); }
   }
   if (onBus && now - (detectMyBus.saved || 0) > 10e3){
@@ -3686,7 +3688,14 @@ function detectMyBus(){
   // Montée : rouler à côté d'un car ne suffit pas (une voiture derrière un car sur la RN, c'est pareil).
   // Il faut soit avoir ATTENDU à un arrêt juste avant et être reparti avec un car passé par là (25 s de preuves),
   // soit rester collé au même car pendant 6 minutes.
-  if (sp < 1.5){ const g = nearbyStops(myPos.lat, myPos.lon, 1)[0]; if (g && g.d < 90) lastWait = { lat: myPos.lat, lon: myPos.lon, t: now, stop: g.g.name }; }
+  if (sp < 1.5){
+    const g = nearbyStops(myPos.lat, myPos.lon, 1)[0];
+    if (g && g.d < 90) lastWait = { lat: myPos.lat, lon: myPos.lon, t: now, stop: g.g.name };
+    else try {                                            // ou un arrêt de bus de ville
+      const u = (urbStopGroups || []).find(x => Math.abs(x.lat - myPos.lat) < .001 && Math.abs(x.lon - myPos.lon) < .001 && distM(myPos.lat, myPos.lon, x.lat, x.lon) < 70);
+      if (u) lastWait = { lat: myPos.lat, lon: myPos.lon, t: now, stop: u.name };
+    } catch(e){}
+  }
   if (best){
     if (!busCand || busCand.id !== best.v.id){
       const w = lastWait && now - lastWait.t < 4 * 60e3 ? distM(lastWait.lat, lastWait.lon, best.v.lat, best.v.lon) : Infinity;
@@ -5056,6 +5065,7 @@ async function loadTripSchedules(){
 }
 /** Arrêts du car dans l'ordre, avec heure prévue (s depuis minuit) et position le long du parcours. */
 function tripGeom(tid, routeId){
+  if (typeof tid === 'string' && tid.startsWith('u:')){ if (tripGeomCache[tid] === undefined) tripGeomCache[tid] = urbTripGeom(tid); return tripGeomCache[tid]; }   // bus de ville
   if (tripGeomCache[tid] !== undefined) return tripGeomCache[tid];
   const ti = S.trips[tid], m = Object.assign({}, TRIP_ST[tid] || {});
   if (!ti) return null;
@@ -6448,11 +6458,12 @@ setTimeout(function packWait(){ if (S && S.stops && Object.keys(S.stops).length)
 
 /* ====================== Bus urbains : Citalis, Kar’Ouest, Alternéo, Car’Sud, Estival ======================
    Horaires officiels (GTFS transport.data.gouv.fr) préparés chaque semaine dans data/urbain/ par GitHub,
-   gardés sur le téléphone. Positions en direct pour Alternéo, Car’Sud et Kar’Ouest (les réseaux qui les publient). */
+   gardés sur le téléphone. Positions en direct pour Alternéo, Car’Sud, Kar’Ouest et Citalis (les réseaux qui les publient). */
 const URB_RT = {
   alterneo: 'https://proxy.transport.data.gouv.fr/resource/alterneo-civis-gtfs-rt-vehicle-position',
   carsud:   'https://zenbus.net/gtfs/rt/poll.proto?src=true&dataset=carsud-reunion',
-  karouest: 'https://pysae.com/api/v2/groups/semto-2/gtfs-rt'      // le flux de l'écran « Kar’Ouest temps réel » (Pysae, comme les cars jaunes)
+  karouest: 'https://pysae.com/api/v2/groups/semto-2/gtfs-rt',     // le flux de l'écran « Kar’Ouest temps réel » (Pysae, comme les cars jaunes)
+  citalis:  'https://pysae.com/api/v2/groups/citalis/gtfs-rt'       // Citalis chez Pysae (trouvé le 30/11)
 };
 const URB_ALL = ['citalis', 'karouest', 'alterneo', 'carsud', 'estival', 'papang'];
 let urbOn = {};
@@ -6502,7 +6513,9 @@ function urbLoad(id){
     if (!c) { delete urb.loading[id]; return null; }
     const N = c.d;
     N.R = N.routes.map(r => ({ id: r[0], s: r[1], l: r[2], c: r[3], t: r[4], net: N.name }));
-    N.routeById = {}; N.R.forEach((r, i) => N.routeById[r.id] = i);
+    // ligne d'un bus en direct : par identifiant, sinon par numéro (« 05 » = « 5 », « 64A ») — les flux n'utilisent pas toujours les mêmes codes
+    N.routeById = {}; N.R.forEach((r, i) => { N.routeById[r.id] = i; });
+    N.R.forEach((r, i) => { [r.s, String(r.id).replace(/^0+(?=.)/, ''), String(r.s).replace(/^0+(?=.)/, '')].forEach(k => { if (k != null && !(k in N.routeById)) N.routeById[k] = i; }); });
     if (N.tripIds){ N.tripIdx = {}; N.tripIds.forEach((t, i) => N.tripIdx[t] = i); }
     urb.nets[id] = N; delete urb.loading[id];
     urbDraw(true);
@@ -6626,7 +6639,7 @@ function urbStopPopup(N, i, ll){
   if (N.rt){ urbRtFetch(N.id).then(paint).catch(() => {}); }
 }
 
-/* ---------- bus en direct (Alternéo, Car’Sud, Kar’Ouest) ---------- */
+/* ---------- bus en direct (Alternéo, Car’Sud, Kar’Ouest, Citalis) ---------- */
 async function urbRtFetch(id){
   if (urb.rtBusy[id]) return urb.rtBusy[id];
   return urb.rtBusy[id] = (async () => {
@@ -6652,17 +6665,59 @@ async function urbRtFetch(id){
       const v = en.vehicle; if (en.isDeleted || !v || !v.position || !v.position.latitude) return;
       const tid = v.trip && v.trip.tripId, ti = tid && N.tripIdx ? N.tripIdx[tid] : undefined;
       const t = ti != null ? N.trips[ti] : null;
-      const ri = t ? t[0] : v.trip && v.trip.routeId != null ? N.routeById[v.trip.routeId] : undefined;
+      const rid = v.trip && v.trip.routeId != null ? String(v.trip.routeId) : null;
+      const ri = t ? t[0] : rid != null ? (N.routeById[rid] ?? N.routeById[rid.replace(/^0+(?=.)/, '')]) : undefined;
       const ts = v.timestamp ? v.timestamp * 1000 : now, age = now - ts;
       if (age > 10 * 60000) return;                                    // bus qui n'émet plus
       const o = { id: (v.vehicle && (v.vehicle.label || v.vehicle.id)) || en.id, lat: v.position.latitude, lon: v.position.longitude,
         bearing: v.position.bearing, route: ri != null ? N.R[ri] : { s: '?', c: N.color, t: 'FFFFFF', net: N.name },
-        dest: t ? (N.heads[t[1]] || N.stops[N.pats[t[3]][N.pats[t[3]].length - 1]][0]) : '', delay: tid != null ? delays[tid] : undefined, age, net: N };
+        dest: t ? (N.heads[t[1]] || N.stops[N.pats[t[3]][N.pats[t[3]].length - 1]][0]) : '', delay: tid != null ? delays[tid] : undefined, age, net: N, ti, ts };
       list.push(o); if (tid) byTrip[tid] = o;
     });
     urb.veh[id] = { list, byTrip }; urb.rtAt[id] = now;
     urbDrawVeh();
   })().finally(() => { delete urb.rtBusy[id]; });
+}
+/* ---------- bus de ville en direct = cars comme les autres pour « tu es monté / descendu », le mode GO et l'alerte de descente ----------
+   (demande du 30/11, dans un Kar’Ouest) : on les présente sous la même forme que les cars jaunes. */
+const urbAsVeh = new Map();                         // id « u:réseau:bus » → objet façon car jaune (même objet d'une mise à jour à l'autre)
+function urbRideVehicles(){
+  const out = [];
+  Object.keys(urb.veh).forEach(net => {
+    if (!urbOn[net]) return;
+    const seen = {};
+    urb.veh[net].list.forEach(v => {
+      if (v.ti == null) return;                      // course inconnue : pas d'arrêts à suivre
+      const base = 'u:' + net + ':' + v.id, id = seen[base] ? base + '#' + seen[base] : base; seen[base] = (seen[base] || 0) + 1;
+      let o = urbAsVeh.get(id); if (!o){ o = { id }; urbAsVeh.set(id, o); }
+      Object.assign(o, { lat: v.lat, lon: v.lon, bearing: v.bearing, age: v.age, ts: v.ts, delay: v.delay, route: v.route, headsign: v.dest,
+        tripId: 'u:' + net + ':' + v.ti, routeId: 'u:' + net, urb: { net, N: v.net, ti: v.ti } });
+      out.push(o);
+    });
+  });
+  return out;
+}
+/** Tous les véhicules qu'on peut « prendre » : cars jaunes + bus de ville en direct. */
+function detVeh(){ try { return vehicles.concat(urbRideVehicles()); } catch(e){ return vehicles; } }
+/** Le véhicule où je suis (car jaune ou bus de ville). */
+function rideVeh(id){ if (!id) return null; return vehicles.find(x => x.id === id) || (String(id).startsWith('u:') ? urbRideVehicles().find(x => x.id === id) : null) || null; }
+/** Nom d'un arrêt d'après son identifiant (cars jaunes ou « u:réseau:index » des bus de ville). */
+function stopNm(id){
+  if (S.stops && S.stops[id]) return S.stops[id][0];
+  const m = /^u:([^:]+):(\d+)$/.exec(String(id)); const N = m && urb.nets[m[1]];
+  return N && N.stops[+m[2]] ? N.stops[+m[2]][0] : '';
+}
+/** Parcours d'une course de bus de ville, au même format que tripGeom() : arrêts dans l'ordre, heures, ligne qui les relie. */
+function urbTripGeom(tid){
+  const m = /^u:([^:]+):(\d+)$/.exec(tid); const N = m && urb.nets[m[1]]; if (!N) return null;
+  const t = N.trips[+m[2]]; if (!t) return null;
+  const pat = N.pats[t[3]], tp = N.tps[t[4]] || [];
+  const stops = pat.map((si, k) => ({ id: 'u:' + m[1] + ':' + si, sec: (t[5] + (tp[k] || 0)) * 60, lat: N.stops[si][1], lon: N.stops[si][2] }));
+  if (stops.length < 2) return null;
+  const pts = stops.map(x => [x.lat, x.lon]), cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + distM(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]));
+  stops.forEach((x, i) => x.s = cum[i]);
+  return { line: { pts, cum, len: cum[cum.length - 1] }, rev: false, stops, urb: true };
 }
 /* Les bus urbains glissent d'une position à la suivante au lieu de sauter (comme les cars jaunes) :
    chaque bus garde son marqueur d'une mise à jour à l'autre, et on le déplace en douceur pendant quelques secondes. */
@@ -6707,7 +6762,8 @@ function urbDrawVeh(){
       mk.bindPopup(() => { const w = mk._v; return `<div class="pop-h">${badge(w.route)}<b>${esc(w.dest || 'Bus ' + w.net.name)}</b></div>
           <div class="urb-net"><span class="urb-dot" style="background:#${esc(w.net.color)}"></span>${esc(w.net.name)} · ${esc(w.net.zone)}</div>
           ${w.delay != null ? `<div>${fmtDelay(w.delay).long}</div>` : ''}
-          <div class="muted sm">📡 position en direct · il y a ${w.age < 60000 ? Math.max(1, Math.round(w.age / 1000)) + ' s' : Math.round(w.age / 60000) + ' min'}</div>`; }, { maxWidth: 260 })
+          <div class="muted sm">📡 position en direct · il y a ${w.age < 60000 ? Math.max(1, Math.round(w.age / 1000)) + ' s' : Math.round(w.age / 60000) + ' min'}</div>
+          ${w.ti == null ? '' : onBus === 'u:' + id + ':' + w.id ? `<button class="btn small ghost" data-imout>🚶 Je suis descendu</button>` : `<button class="btn small" data-imin="${esc('u:' + id + ':' + w.id)}">🙋 Je suis dans ce bus</button>`}`; }, { maxWidth: 260 })
         .addTo(urbVehLayer);
       urbMk.set(key, mk);
     });
@@ -6716,10 +6772,12 @@ function urbDrawVeh(){
 }
 /** Toutes les 20 s, uniquement pour les réseaux visibles à l'écran (batterie). */
 function urbRtTick(){
-  if (!urb.index || document.hidden || view !== 'map') return;
+  const riding = typeof onBus === 'string' && onBus.startsWith('u:');
+  if (!urb.index || (document.hidden && !riding) || (view !== 'map' && !riding)) return;
   const b = map.getBounds(), now = Date.now();
   const every = lowBattery && look.eco !== false ? 45000 : 20000;
-  urbVisibleNets().filter(n => n.rt && URB_RT[n.id] && bboxIn(n.bbox, b)).forEach(n => {
+  const ridingNet = typeof onBus === 'string' && onBus.startsWith('u:') ? onBus.split(':')[1] : null;   // dans un bus de ville : on suit son réseau partout
+  urbVisibleNets().filter(n => n.rt && URB_RT[n.id] && (bboxIn(n.bbox, b) || n.id === ridingNet)).forEach(n => {
     if (!urb.rtAt[n.id] || now - urb.rtAt[n.id] > every) urbRtFetch(n.id).catch(() => { urb.rtAt[n.id] = now + 100000; });   // indisponible : on réessaie dans 2 min
   });
 }
@@ -6818,7 +6876,7 @@ function renderUrbBoard(card, g){
   });
   card.innerHTML = head + lineBtns + src + `<table class="board"><thead><tr><th>Départ</th><th>Ligne</th><th>Direction</th><th>Horaire</th><th>Info</th></tr></thead><tbody>${html}</tbody></table>`;
 }
-/* ---------- passer la main à Transit (réseaux sans direct ouvert : Citalis, Estival) ---------- */
+/* ---------- passer la main à Transit (réseaux sans direct ouvert : Estival) ---------- */
 // Adresse officielle de Transit (transitapp.com/apis) : ouvre l'appli sur les lignes autour d'un point, sans clé ni copie de données.
 const TRANSIT_STORE = /android/i.test(navigator.userAgent) ? 'https://play.google.com/store/apps/details?id=com.thetransitapp.droid' : 'https://apps.apple.com/app/id498151501';
 const transitBtn = (lat, lon) => `<button class="see transit-go" data-transit="${(+lat).toFixed(5)},${(+lon).toFixed(5)}" title="${tr('Ce réseau ne publie pas ses bus en direct : Transit les montre')}">📡 ${tr('Voir en direct dans Transit')}</button>`;
@@ -7175,7 +7233,7 @@ function nsRender(loading){
 /* ---- mode GO : quand l'appli me sait dans un car, le panneau devient l'écran de trajet ---- */
 function nsGoVeh(){
   if (typeof onBus === 'undefined' || !onBus) return null;
-  const v = vehicles.find(x => x.id === onBus);
+  const v = rideVeh(onBus);
   const G = v && v.tripId ? tripGeom(v.tripId, v.routeId) : null;
   return G && G.stops && G.stops.length ? { v, G } : null;
 }
@@ -7190,10 +7248,11 @@ function nsGoRender(){
   const dl = Math.max(0, v.delay || 0) * 1000;
   const ds = typeof descState === 'function' ? descState(v) : null;
   const tgtName = ds ? ds.name : '';
-  const ti = S.trips[v.tripId] || [], dest = ti[1] || (S.stops[G.stops[G.stops.length - 1].id] || [])[0] || '';
+  const ti = (!v.urb && S.trips[v.tripId]) || [], dest = v.urb ? (v.headsign || stopNm(G.stops[G.stops.length - 1].id)) : ti[1] || stopNm(G.stops[G.stops.length - 1].id);
   const rt = v.route || { s: '?', c: 'F6BE00', t: '222222' };
   const del = v.delay != null ? fmtDelay(v.delay, !!v.est) : null;
-  const tgtIdx = tgtName ? G.stops.findIndex((st, i) => i >= from && (findGroup((S.stops[st.id] || [])[0] || '') || {}).name === tgtName) : -1;
+  const grpOf = id => { const nm = stopNm(id); return v.urb ? nm : (findGroup(nm) || {}).name || nm; };
+  const tgtIdx = tgtName ? G.stops.findIndex((st, i) => i >= from && grpOf(st.id) === tgtName) : -1;
   const upto = Math.min(G.stops.length, Math.max(from + 9, tgtIdx + 2));
   const list = G.stops.slice(from, upto);
   const etaMin = ds && ds.eta ? Math.max(0, Math.round((ds.eta - now) / 60000)) : null;
@@ -7203,7 +7262,7 @@ function nsGoRender(){
       <div class="go-cd">${ds.left <= 0 ? `<b>🛎️</b><span>${tr('prochain arrêt')}</span>` : `<b>${ds.left}</b><span>${ds.left > 1 ? tr('arrêts') : tr('arrêt')}${etaMin != null ? ' · ' + etaMin + ' min' : ''}</span>`}</div></div>`
       : `<div class="go-tip">🛎️ ${tr('Touche l’arrêt où tu descends : je te préviens juste avant.')}</div>`}
     <ol class="go-stops" style="--lc:#${esc(rt.c)}">${list.map((st, k) => {
-      const name = (S.stops[st.id] || [])[0] || '', g = findGroup(name), i = from + k;
+      const name = stopNm(st.id), g = v.urb ? null : findGroup(name), i = from + k;
       const cls = i === tgtIdx ? 'tg' : k === 0 ? 'nx' : '';
       return `<li><button class="${cls}" data-go-stop="${esc(g ? g.name : name)}" aria-label="${esc(name)}, ${fmtHM(base + st.sec * 1000 + dl)}${cls === 'tg' ? ', ' + tr('ton arrêt') : ''}"><i class="go-dot"></i><span>${i === tgtIdx ? '🛎️ ' : ''}${esc(name)}</span><time>${k === 0 ? tr('prochain') + ' · ' : ''}${fmtHM(base + st.sec * 1000 + dl)}</time></button></li>`;
     }).join('')}</ol>`;
@@ -7235,8 +7294,8 @@ setTimeout(nsShow, 400);
 
 
 /* ---------- ≈ Bus estimés : où devrait être chaque bus d'après l'horaire officiel ----------
-   Citalis et Estival ne publient pas la position de leurs bus : on la déduit des horaires
-   (entre l'arrêt précédent et le suivant, le long du tracé de la ligne). Pour Alternéo, Car’Sud et Kar’Ouest,
+   L’Estival ne publie pas la position de ses bus : on la déduit des horaires
+   (entre l'arrêt précédent et le suivant, le long du tracé de la ligne). Pour Alternéo, Car’Sud, Kar’Ouest et Citalis,
    seulement pour les courses dont le bus n'émet pas. */
 // coupés par défaut (25/11) : à Saint-Denis, des dizaines de « ≈ » cachaient les cars jaunes ; à cocher dans ⚙️ › Affichage
 let urbEstOn = false;
@@ -7476,7 +7535,7 @@ function tripLinesFor(){
 }
 function busAheadLine(){
   if (!onBus) return null;
-  const v = vehicles.find(x => x.id === onBus), st = motion[onBus];
+  const v = rideVeh(onBus), st = motion[onBus];
   if (!v || !st || !st.line) return null;
   const s0 = st.s0, dir = st.dir || 1;
   return { line: st.line, from: dir > 0 ? s0 : s0 - 8000, to: dir > 0 ? s0 + 8000 : s0, route: v.route, why: 'bus', me: s0, dir };
@@ -8021,7 +8080,7 @@ function autoCheck(){
     clearTimeout(autoOffT); autoOffT = null;
     if (!autoActive){
       autoActive = true;
-      const v = vehicles.find(x => x.id === onBus);
+      const v = rideVeh(onBus);
       toast(`🚌 Car ${v ? v.route.s + ' ' : ''}détecté : ta position est partagée avec tes proches.`);
       diag('partage-auto', { debut: v ? v.route.s : onBus });
       renderShareUI();
@@ -8041,7 +8100,7 @@ function autoCheck(){
 
 async function sendShare(force, extra){
   if (!sharing() || !myPos) return;
-  const now = Date.now(), v = onBus && vehicles.find(x => x.id === onBus);
+  const now = Date.now(), v = onBus && rideVeh(onBus);
   const busId = v ? v.id : '', moved = distM(shareLast.lat, shareLast.lon, myPos.lat, myPos.lon), dt = now - shareLast.t;
   const every = v ? 45e3 : (myPos.speed || 0) > 2 ? 90e3 : 600e3;           // en car : 45 s · en mouvement : 90 s · immobile : 10 min
   if (!force && busId === shareLast.bus && dt < every && !(moved > 300 && dt > 30e3)) return;
@@ -8083,7 +8142,7 @@ function rideInfo(v){
 /** Arrêt où je viens de descendre : le plus proche parmi les arrêts de la course du car (même « Campus »). */
 function alightStop(){
   try {
-    const v = vehicles.find(x => x.id === ride.veh) || lastRideVeh;
+    const v = rideVeh(ride.veh) || lastRideVeh;
     const G = v && v.tripId ? tripGeom(v.tripId, v.routeId) : null;
     const p = alightPos || myPos;
     if (!G || !p) return null;
@@ -8132,7 +8191,7 @@ function evText(name, ev){
 /** À chaque position : reconnaît l'attente en gare, la montée, l'approche et la descente. */
 function rideTick(){
   if (!(shareCfg.on || shareCfg.auto) || !myPos || (myPos.acc || 0) > 200) return;   // position trop imprécise : on attend la suivante
-  const now = Date.now(), v = onBus && vehicles.find(x => x.id === onBus), sp = myPos.speed || 0;
+  const now = Date.now(), v = onBus && rideVeh(onBus), sp = myPos.speed || 0;
   if (v){
     if (ride.phase !== 'ride'){
       const waitOk = ride.phase === 'wait' && now - ride.since < 30 * 60e3 && ride.lat != null && distM(ride.lat, ride.lon, myPos.lat, myPos.lon) < 600;
@@ -8161,7 +8220,7 @@ function rideTick(){
     const g = alightStop() || nearStop(500), last = ride.info || {};
     try { bilanEnd(g ? g.name : ''); } catch(e){}
     alightPos = null;
-    shareEvent({ k:'arrive', stop: g ? g.name : '', l: (vehicles.find(x => x.id === ride.veh) || { route:{} }).route.s || '', dl: last.dl });
+    shareEvent({ k:'arrive', stop: g ? g.name : '', l: (rideVeh(ride.veh) || { route:{} }).route.s || '', dl: last.dl });
     ride = { phase:'idle', stop:'', since: now, sent:{}, veh:'', info:null };
     return;
   }
@@ -8664,7 +8723,7 @@ function trackSlice(G, a, b){
   return pts;
 }
 function liveTick(){
-  const v = typeof onBus !== 'undefined' && onBus ? vehicles.find(x => x.id === onBus) : null;
+  const v = typeof onBus !== 'undefined' && onBus ? rideVeh(onBus) : null;
   const G = v && v.tripId ? tripGeom(v.tripId, v.routeId) : null;
   if (!G || look.liveTrip === false){ if (liveState.key){ liveLayer.clearLayers(); liveState = { key:'', at:0 }; } return; }
   const key = v.id + '|' + v.tripId, now = Date.now();
@@ -8699,7 +8758,7 @@ setInterval(() => { try { liveTick(); } catch(e){} }, 5000);
 let safe = { key:'', asked:0, ok:false, sms:false };
 function safeTick(){
   if (look.safeCheck === false) return;
-  const v = onBus ? vehicles.find(x => x.id === onBus) : null;
+  const v = onBus ? rideVeh(onBus) : null;
   if (ride.phase !== 'ride' || !v){ if (safe.key && ride.phase === 'idle') safe = { key:'', asked:0, ok:false, sms:false }; return; }
   const ds = typeof descState === 'function' ? descState(v) : null;
   const to = ds ? ds.name : (ride.info && ride.info.to) || '';
@@ -9152,9 +9211,14 @@ function descState(v){
   return null;
 }
 function descStateFor(v, t){
-  const g = findGroup(t.name) || (() => { const ids = Object.keys(S.stops).filter(id => S.stops[id][0] === t.name); return ids.length ? { name: t.name, ids } : null; })();
-  if (!g || !g.ids.length) return null;
   const G = tripGeom(v.tripId, v.routeId); if (!G) return null;
+  let g;
+  if (v.urb){                                            // bus de ville : on compare les noms d'arrêt (« Gare de Saint-Paul » ou « Gare de Saint-Paul · Kar’Ouest »)
+    const nm = String(t.name).replace(/ · [^·]+$/, '');
+    const ids = G.stops.filter(x => stopNm(x.id) === nm).map(x => x.id);
+    g = ids.length ? { name: nm, ids } : null;
+  } else g = findGroup(t.name) || (() => { const ids = Object.keys(S.stops).filter(id => S.stops[id][0] === t.name); return ids.length ? { name: t.name, ids } : null; })();
+  if (!g || !g.ids.length) return null;
   let from = v.est ? v.est.next : -1;
   if (from < 0){        // pas encore d'estimation : arrêt le plus proche du car, puis le suivant
     let best = 0, bd = Infinity;
@@ -9166,7 +9230,7 @@ function descStateFor(v, t){
   const base = v.est ? v.est.base : serviceDayMs(v.startDate, G.stops[0].sec);
   const eta = plausibleEta(base + G.stops[k].sec * 1000 + Math.max(0, v.delay || 0) * 1000);
   const st = G.stops[k];
-  return { name: g.name, manual: t.manual, habit: !!t.habit, left: k - from, eta, dist: distM(v.lat, v.lon, st.lat, st.lon), prev: k > 0 ? (S.stops[G.stops[k - 1].id] || [])[0] || '' : '', veh: v.id };
+  return { name: g.name, manual: t.manual, habit: !!t.habit, left: k - from, eta, dist: distM(v.lat, v.lon, st.lat, st.lon), prev: k > 0 ? stopNm(G.stops[k - 1].id) : '', veh: v.id };
 }
 let descAlarmT = null;
 function descAlarm(ds){
@@ -9189,7 +9253,7 @@ async function descWake(on){
   } catch(e){}
 }
 function descTick(){
-  const v = typeof onBus !== 'undefined' && onBus ? vehicles.find(x => x.id === onBus) : null;
+  const v = typeof onBus !== 'undefined' && onBus ? rideVeh(onBus) : null;
   const ds = v && alertCfg.desc !== false ? descState(v) : null;
   renderDescChip(ds);
   if (!ds){ if (descRun.key){ descRun = { key:'', prep:false, now:false, ntfy:false }; descWake(false); } return; }
@@ -9212,7 +9276,7 @@ function descTick(){
 /** Appli cachée pendant le trajet (iPhone : elle s'endort) : rappel programmé sur ntfy si « Même appli fermée » est réglé. */
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
-  const v = onBus ? vehicles.find(x => x.id === onBus) : null, ds = v && alertCfg.desc !== false ? descState(v) : null;
+  const v = onBus ? rideVeh(onBus) : null, ds = v && alertCfg.desc !== false ? descState(v) : null;
   if (!ds || descRun.now || descRun.ntfy || !ds.eta) return;
   const at = Math.round((ds.eta - 3 * 60e3) / 1000);
   if (at * 1000 < Date.now() + 60e3) return;
@@ -9226,7 +9290,7 @@ document.addEventListener('visibilitychange', () => {
 });
 function renderDescChip(ds){
   const el = $('#descChip'); if (!el) return;
-  if (ds === undefined){ const v = onBus ? vehicles.find(x => x.id === onBus) : null; ds = v && alertCfg.desc !== false ? descState(v) : null; }
+  if (ds === undefined){ const v = onBus ? rideVeh(onBus) : null; ds = v && alertCfg.desc !== false ? descState(v) : null; }
   const pick = descPick && Date.now() - descPick.at < 4 * 3600e3 ? descPick : null;
   if ((!ds && !pick) || view !== 'map'){ el.hidden = true; return; }
   el.hidden = false;
@@ -9261,7 +9325,7 @@ function descSelect(v){
 let corrSent = {};
 function corrTick(){
   if (alertCfg.corr === false || !alertCfg.on || typeof tripReady !== 'function' || !tripReady() || !S.routeStops) return;
-  const v = onBus ? vehicles.find(x => x.id === onBus) : null; if (!v || !v.tripId) return;
+  const v = onBus ? rideVeh(onBus) : null; if (!v || !v.tripId) return;
   const G = tripGeom(v.tripId, v.routeId); if (!G) return;
   let s; try { s = detectSens(); } catch(e){ return; }
   const from = s.sens === 'aller' ? s.A : s.B, to = s.sens === 'aller' ? s.B : s.A;
@@ -9671,7 +9735,7 @@ function crowdSend(msg){
 /** Toutes les 30 s : ma position anonyme si je suis dans un car (et que j'ai dit oui). */
 function crowdTick(){
   const now = Date.now();
-  const v = onBus && vehicles.find(x => x.id === onBus);
+  const v = onBus && rideVeh(onBus);
   const ok = shareCfg.crowd && v && myPos && now - (myFixAt || 0) < 40e3 && (myPos.acc || 0) < 120;
   if (ok){
     if (now - crowd.last < 30e3) return;
@@ -9779,7 +9843,7 @@ async function chatSend(txt){
   try {
     if (c.kind === 'crowd'){
       if (!CHAT_Q.includes(txt)) return;
-      await crowdSend({ k:'cjm1', to: c.id, from: crowdId(), q: CHAT_Q.indexOf(txt), l: onBus ? (vehicles.find(v => v.id === onBus) || { route:{} }).route.s || '' : '', t });
+      await crowdSend({ k:'cjm1', to: c.id, from: crowdId(), q: CHAT_Q.indexOf(txt), l: onBus ? (rideVeh(onBus) || { route:{} }).route.s || '' : '', t });
     } else if (c.kind === 'friend'){
       const { topic, key } = await shareKeys(c.f.name, c.f.code);
       const r = await fetch('https://ntfy.sh/', { method:'POST', body: JSON.stringify({ topic, message: await seal(key, { k:'msg', from: shareCfg.name.trim() || 'Un proche', txt, t }) }) });

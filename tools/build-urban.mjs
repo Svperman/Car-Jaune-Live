@@ -8,7 +8,7 @@ import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 export const NETS = [
-  { id: 'citalis',  name: 'Citalis',   zone: 'Nord · CINOR',   color: 'E30613',
+  { id: 'citalis',  name: 'Citalis',   zone: 'Nord · CINOR',   color: 'E30613', rt: true,
     url: 'https://www.data.gouv.fr/api/1/datasets/r/fc065c47-8644-4941-a8ca-4d8322a45749' },
   { id: 'karouest', name: 'Kar’Ouest', zone: 'Ouest · TCO',    color: '0081C6', rt: true,
     url: 'https://www.data.gouv.fr/api/1/datasets/r/c9c2f609-d0cd-4233-ad1b-cf86b9bf2dc8' },

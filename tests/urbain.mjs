@@ -88,12 +88,13 @@ await t('Fiches : tous les réseaux et leurs lignes', async () => {
   return (n === await page.evaluate('urb.index.nets.length') && r[1] && r[2]) || JSON.stringify([n, r]);
 });
 // ---------- ≈ bus estimés d'après l'horaire ----------
-await t('≈ bus estimés : Citalis un mardi à 8 h, sur le tracé', async () => {
+await t('≈ bus estimés : Estival un mardi à 8 h, sur le tracé', async () => {   // (Citalis a son direct depuis le 30/11)
+  await page.evaluate("urbLoad('estival')");
   const r = await page.evaluate(`(() => {
     let d = midnightMs(Date.now()); while (reuDate(d).wd !== 1) d += 864e5;
     const real = Date.now; Date.now = () => d + 8 * 3600e3;
     urbEstOn = true;   // (coupés par défaut depuis le 25/11)
-    try { setView('map'); map.invalidateSize(); map.setView([-20.8789, 55.4481], 14, { animate:false }); urbEstTick(); } finally { Date.now = real; }
+    try { setView('map'); map.invalidateSize(); map.setView([-21.0341, 55.7124], 14, { animate:false }); urbEstTick(); } finally { Date.now = real; }
     const list = [...urbEstMk.values()];
     // chaque bus estimé est à moins de 1,5 km d'un arrêt de sa course
     const far = list.filter(mk => { const { N, ti } = mk._u, ll = mk.getLatLng();
@@ -118,10 +119,10 @@ await t('popup d’un arrêt urbain', async () => {
   const h = await page.evaluate('document.querySelector(".leaflet-popup-content").innerText');
   return /Citalis/.test(h) || h;
 });
-await t('Citalis : bouton « Voir en direct dans Transit » (arrêt + tableau), absent sur Alternéo', async () => {
+await t('Estival : bouton « Voir en direct dans Transit » (arrêt + tableau), absent sur Alternéo', async () => {
   const r = await page.evaluate(`(async () => {
     let q = null; openTransit = x => { q = x; };
-    const N = urb.nets.citalis; urbStopPopup(N, 0);
+    const N = await urbLoad('estival'); urbStopPopup(N, 0);
     await new Promise(r => setTimeout(r, 200));
     const b = document.querySelector('.leaflet-popup-content [data-transit]');
     if (!b) return 'pas de bouton dans la popup';
@@ -166,6 +167,36 @@ await t('bus urbain en direct : glisse vers sa nouvelle position (même marqueur
     await new Promise(r => setTimeout(r, 4500)); const fin = urbMk.get(k).getLatLng();
     return [urbMk.get(k) === mk, mid.lat > a.lat + 0.0003 && mid.lat < to[0] - 0.0003, Math.abs(fin.lat - to[0]) < 1e-6]; })()`);
   return (r[0] && r[1] && r[2]) || JSON.stringify(r);
+});
+await t('dans un bus Kar’Ouest : « je suis dans ce bus », mode GO avec ses arrêts, alerte de descente', async () => {
+  const r = await page.evaluate(`(async () => {
+    const V = urbRideVehicles().filter(x => x.urb.net === 'karouest'); if (!V.length) return 'aucun bus Kar’Ouest utilisable';
+    const v = V[0]; const inDet = detVeh().includes(v);
+    // le bouton de la popup du bus
+    const k = [...urbMk.keys()].find(x => x.startsWith('karouest|')); urbMk.get(k).openPopup(); await new Promise(r => setTimeout(r, 200));
+    const btn = document.querySelector('.leaflet-popup-content [data-imin]'); if (!btn) return 'pas de bouton dans la popup';
+    btn.click(); map.closePopup(); setView('map'); nsRender();
+    const go = document.querySelector('#nearSheet').classList.contains('go');
+    const stops = [...document.querySelectorAll('.go-stops button')].map(b => b.dataset.goStop);
+    [...document.querySelectorAll('.go-stops button')].pop().click();
+    const ds = descState(rideVeh(onBus));
+    const tgt = document.querySelector('.go-tgt') ? document.querySelector('.go-tgt').innerText.replace(/\\s+/g, ' ') : '';
+    const res = [inDet, onBus === v.id, go, stops.length, stops.every(x => x && x.length > 1), ds && ds.name === stops[stops.length - 1], ds && ds.left >= 0, /descends/i.test(tgt)];
+    leftBus(); setDescPick(null); nsRender();
+    return res.concat([onBus, document.querySelector('#nearSheet').classList.contains('go')]); })()`);
+  return (r[0] && r[1] && r[2] && r[3] >= 2 && r[4] && r[5] && r[6] && r[7] && r[8] === null && r[9] === false) || JSON.stringify(r);
+});
+await t('dans un bus Kar’Ouest : montée détectée toute seule (attente à l’arrêt puis départ avec le bus)', async () => {
+  const r = await page.evaluate(`(() => {
+    const v = urbRideVehicles().find(x => x.urb.net === 'karouest'); if (!v) return 'aucun bus';
+    const real = Date.now; let t = real(); Date.now = () => t;
+    try {
+      onBus = null; busCand = null; manualBus = null; gpsStartAt = 0;
+      lastWait = { lat: v.lat, lon: v.lon, t: t - 20e3, stop: 'arrêt' };          // j'attendais là
+      for (let i = 0; i < 5; i++){ t += 10e3; v.age = 5e3; myPos = { lat: v.lat + 0.0001, lon: v.lon, acc: 10, speed: 8 }; myFixAt = t; detectMyBus(); }
+    } finally { Date.now = real; }
+    const res = [onBus === v.id, onBus]; leftBus(); return res; })()`);
+  return r[0] === true || JSON.stringify(r);
 });
 await t('décocher un réseau le masque', async () => {
   await page.evaluate("setView('map'); 1");
