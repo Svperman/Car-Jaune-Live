@@ -17,5 +17,4 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources || true
           npm init -y >/dev/null && npm install --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
           node tools/shot-url.mjs "${{ inputs.url }}" page.png
-          echo "IMG1 $(base64 -w0 page.png)"
-          echo "IMG2 $(base64 -w0 page-2.png)"
+          for f in page page-2 page-3; do [ -f $f.png ] && base64 -w0 $f.png | fold -w 20000 | nl -w4 -s" " | sed "s/^/IMG-$f /"; done
