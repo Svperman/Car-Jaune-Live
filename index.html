@@ -4,7 +4,23 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Car Jaune Live</title>
+<title>Car Jaune Live — cars jaunes et bus de La Réunion en temps réel</title>
+<meta name="description" content="Cars jaunes et bus de La Réunion (Citalis, Kar’Ouest, Alternéo, Car’Sud, Estival) en temps réel : carte en direct, prochains passages à l’arrêt, itinéraires, alertes. Gratuit, sans compte.">
+<link rel="canonical" href="https://svperman.github.io/Car-Jaune-Live/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Car Jaune Live">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://svperman.github.io/Car-Jaune-Live/">
+<meta property="og:title" content="Car Jaune Live — les cars jaunes de La Réunion en direct">
+<meta property="og:description" content="Où est mon car ? Carte en direct, prochains passages à l’arrêt, bus de ville et alertes. Gratuit, sans compte.">
+<meta property="og:image" content="https://svperman.github.io/Car-Jaune-Live/icons/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Car Jaune Live : carte des cars jaunes de La Réunion en temps réel">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Car Jaune Live — les cars jaunes de La Réunion en direct">
+<meta name="twitter:description" content="Carte en direct, prochains passages à l’arrêt, bus de ville et alertes. Gratuit, sans compte.">
+<meta name="twitter:image" content="https://svperman.github.io/Car-Jaune-Live/icons/og-image.png">
 <!-- appli installable (PWA) : ignorés quand la page tourne dans Apps Script -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
@@ -252,6 +268,7 @@
   #suggest li small{color:var(--gris)}
   .favs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
   .favs .lbl{font-size:12px;color:var(--gris);margin-right:2px}
+  .share-stop{margin:0 0 8px 6px}
   .board-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:10px}
   .board-head h2{margin:0}
   .board-head .upd{font-size:12px;color:var(--gris)}
@@ -1175,6 +1192,19 @@
     #mapCard .leaflet-left{left:390px}
   }
   @media (prefers-reduced-motion:reduce){ .nsheet{transition:none} .ns-live path{animation:none} }
+  /* ---------- impression (Ctrl + P) : seulement le contenu utile, noir sur blanc ---------- */
+  @media print{
+    @page{margin:12mm}
+    html,body{background:#fff!important;color:#000!important}
+    .sheet,[role=dialog],#alStrip,#odayCard,.subtabs,.crumbs,.breadcrumb,#view-board .lead,#view-board .card.field,.tabs,.topbar,header,.giro,#giro,#nearSheet,#menuOv,.toast,#toast,.leaflet-control-container,.map-fab,.fab,.sign-b,.grp,button,.btn,.al-row,#alertCard,.tf-legend,.see,.urb-at,#simpleOv{display:none!important}
+    .view{display:none!important}
+    .view.on{display:block!important;position:static!important;overflow:visible!important}
+    #view-map{display:none!important}
+    .card{box-shadow:none!important;border:1px solid #bbb!important;break-inside:avoid;background:#fff!important;color:#000!important}
+    a{color:#000;text-decoration:none}
+    .board-head h2::after{content:" — Car Jaune Live";font-weight:400;font-size:.7em;color:#555}
+    body::after{content:"Car Jaune Live · svperman.github.io/Car-Jaune-Live · horaires indicatifs, vérifie le temps réel sur l’appli";display:block;margin-top:10mm;font-size:9pt;color:#555}
+  }
 </style>
 </head>
 <body>
@@ -1692,7 +1722,7 @@ const I18N_FRAG = {
   'Part de':'Leaves','Arrive à':'Arrives at','Prochain arrêt :':'Next stop:','prochain arrêt':'next stop','Prochain arrêt':'Next stop','Parti à':'Left at',
   'Réseau fermé · horaires théoriques':'Network closed · scheduled times','actualisation auto':'auto refresh','Temps réel à':'Real time at','Temps réel':'Real time',
   'Pas vu en circulation':'Not seen running','peut-être supprimé':'maybe cancelled','estimé (position GPS)':'estimated (GPS position)','Pas d’info retard':'No delay info',
-  'Aucun départ prévu à cet arrêt dans les prochaines 24 h.':'No departure from this stop in the next 24 h.','Aucun départ dans les prochaines heures.':'No departure in the next few hours.','Aucun départ prévu dans les prochaines heures.':'No departure planned in the next few hours.','Voir en direct dans Transit':'See live in Transit','Autour de toi':'Around you','ta position':'your location','centre de la carte':'map centre','Je cherche les lignes autour…':'Looking for lines nearby…','Aucune ligne ne passe près de toi dans les 3 prochaines heures.':'No line stops near you in the next 3 hours.','Aucune ligne ici. Déplace la carte, ou montre ta position.':'No line here. Move the map, or show your location.','Ma position':'My location','Où vas-tu ?':'Where to?','Rechercher une ligne':'Search a line','Rechercher un arrêt':'Search a stop','véhicules en temps réel':'vehicles live','véhicule en temps réel':'vehicle live','Aucun véhicule en temps réel pour le moment':'No live vehicle right now','Voir les lignes':'See the lines of','Aucune ligne ne correspond.':'No matching line.','Aucun arrêt ne correspond.':'No matching stop.','Les plus proches de toi':'Closest to you','Les plus proches du centre de la carte':'Closest to the map centre','Retour aux lignes':'Back to lines','Arrêts de cette ligne indisponibles.':'Stops of this line unavailable.','Téléphérique':'Cable car','Téléphérique Papang':'Papang cable car','Téléphérique indisponible pour le moment (pas de connexion ?).':'Cable car unavailable right now (no connection?).','Menu':'Menu','ce mois-ci':'this month','voir mon bilan':'see my summary','Aucun trajet !':'No trip yet!','le mode':'the','s’allume tout seul dans le car':'mode turns on by itself on the bus','Se déplacer':'Get around','Cars jaunes':'Yellow buses','Bus de ville':'City buses','Vue simple':'Simple view','Favoris':'Favourites','Mes lignes':'My lines','Arrêts favoris':'Favourite stops','Trajets favoris':'Favourite trips','vers':'to','Tu es dans ce car':'You are on this bus','Descends à':'Get off at','Touche l’arrêt où tu descends : je te préviens juste avant.':'Tap the stop where you get off: I will warn you just before.','ton arrêt':'your stop','prochain':'next','Ce réseau ne publie pas ses bus en direct : Transit les montre':'This network does not publish live buses: Transit shows them','Transit ne s’est pas ouvert : touche ici pour l’installer':'Transit did not open: tap here to install it','Aucun départ prévu à cet arrêt dans les prochaines heures.':'No departure from this stop in the next few hours.',
+  'Aucun départ prévu à cet arrêt dans les prochaines 24 h.':'No departure from this stop in the next 24 h.','Aucun départ dans les prochaines heures.':'No departure in the next few hours.','Aucun départ prévu dans les prochaines heures.':'No departure planned in the next few hours.','Voir en direct dans Transit':'See live in Transit','Autour de toi':'Around you','ta position':'your location','centre de la carte':'map centre','Je cherche les lignes autour…':'Looking for lines nearby…','Aucune ligne ne passe près de toi dans les 3 prochaines heures.':'No line stops near you in the next 3 hours.','Aucune ligne ici. Déplace la carte, ou montre ta position.':'No line here. Move the map, or show your location.','Ma position':'My location','Où vas-tu ?':'Where to?','prochains passages':'next departures','Prochains passages':'Next departures','En direct sur Car Jaune Live':'Live on Car Jaune Live','Copié : colle-le dans un message.':'Copied: paste it in a message.','Copie ce lien :':'Copy this link:','Rechercher une ligne':'Search a line','Rechercher un arrêt':'Search a stop','véhicules en temps réel':'vehicles live','véhicule en temps réel':'vehicle live','Aucun véhicule en temps réel pour le moment':'No live vehicle right now','Voir les lignes':'See the lines of','Aucune ligne ne correspond.':'No matching line.','Aucun arrêt ne correspond.':'No matching stop.','Les plus proches de toi':'Closest to you','Les plus proches du centre de la carte':'Closest to the map centre','Retour aux lignes':'Back to lines','Arrêts de cette ligne indisponibles.':'Stops of this line unavailable.','Téléphérique':'Cable car','Téléphérique Papang':'Papang cable car','Téléphérique indisponible pour le moment (pas de connexion ?).':'Cable car unavailable right now (no connection?).','Menu':'Menu','ce mois-ci':'this month','voir mon bilan':'see my summary','Aucun trajet !':'No trip yet!','le mode':'the','s’allume tout seul dans le car':'mode turns on by itself on the bus','Se déplacer':'Get around','Cars jaunes':'Yellow buses','Bus de ville':'City buses','Vue simple':'Simple view','Favoris':'Favourites','Mes lignes':'My lines','Arrêts favoris':'Favourite stops','Trajets favoris':'Favourite trips','vers':'to','Tu es dans ce car':'You are on this bus','Descends à':'Get off at','Touche l’arrêt où tu descends : je te préviens juste avant.':'Tap the stop where you get off: I will warn you just before.','ton arrêt':'your stop','prochain':'next','Ce réseau ne publie pas ses bus en direct : Transit les montre':'This network does not publish live buses: Transit shows them','Transit ne s’est pas ouvert : touche ici pour l’installer':'Transit did not open: tap here to install it','Aucun départ prévu à cet arrêt dans les prochaines heures.':'No departure from this stop in the next few hours.',
   'Plus de départ prévu aujourd’hui.':'No more departures today.','Aucun car direct de':'No direct bus from','dans les prochaines 24 h':'in the next 24 h',
   'Plus rapide avec une correspondance':'Faster with a connection','Avec une correspondance':'With a connection','changement à':'change at','d’attente':'wait',
   'à pied':'on foot','départ':'departure','Voir le car':'See the bus','📍 Voir le car':'📍 See the bus','Dernier car':'Last bus','dernier car':'last bus',
@@ -1883,7 +1913,6 @@ if (LANG === 'en' || LANG === 'rcf'){
   const TABS_RCF = { map:'Kart<span class="lg"> an diré</span>', trip:'<span class="lg">Mon </span>Trajé', board:'Lèr<span class="lg"> pasaz</span>', fiches:'Fiche lèr', trafic:'Trafik' };
   const TT = LANG === 'en' ? TABS_EN : TABS_RCF;
   document.querySelectorAll('.tab[data-view]').forEach(b => { const tl = b.querySelector('.tl'); if (tl && TT[b.dataset.view]) tl.innerHTML = TT[b.dataset.view]; });
-  try { document.title = 'Car Jaune Live'; } catch(e){}
   i18nNode(document.body);
   new MutationObserver(list => list.forEach(m => {
     if (m.type === 'characterData') i18nNode(m.target);
@@ -2449,6 +2478,7 @@ function setView(v, silent){
   $('.crumb').classList.toggle('hide', v === 'map');          // plus de place pour la carte
   if (v === 'map') setTimeout(fixMapSize, 50);
   try { nsShow(); } catch(e){}
+  try { updateTitle(); } catch(e){}
   if (v === 'board') renderBoard();
   if (v === 'trip'){ renderTrip(); try { renderClasses(); } catch(e){} }
   if (v === 'avion'){ renderFlights(); loadFlights(); setTimeout(() => { initPlaneMap(); if (plMap) plMap.invalidateSize(); renderPlanes(); loadPlanes(); }, 50); }
@@ -6181,7 +6211,8 @@ function renderBoard(){
   const head = stopReportsHtml(g.name) + `<div class="board-head"><h2>${esc(g.name)}${stopPmr(g)}${pTxt}</h2><span class="upd">${
     mode === 'sleep' ? 'Réseau fermé · horaires théoriques'
     : `Temps réel ${feedTime ? 'à ' + fmtHM(feedTime) : ''} · actualisation auto`}</span></div>`
-    + (mode === 'sleep' || !isPhone() ? '' : `<button class="btn small sign-b" data-sign title="Écran jaune clignotant pour que le chauffeur te voie">🔦 Faire signe au car</button>`) + rgl;
+    + (mode === 'sleep' || !isPhone() ? '' : `<button class="btn small sign-b" data-sign title="Écran jaune clignotant pour que le chauffeur te voie">🔦 Faire signe au car</button>`) + rgl
+    + `<button class="btn small ghost share-stop" data-share-stop="${esc(g.name)}" title="Envoyer les prochains passages de cet arrêt">📤 Partager</button>`;
   if (board.loading){ card.innerHTML = head + `<div class="placeholder">Chargement des passages…</div>`; return; }
 
   const pool = board.error ? [] : gtfsRows(g);
@@ -6885,7 +6916,8 @@ function renderUrbBoard(card, g){
   const u = g.urb, N = urb.nets[u.net], now = Date.now();
   const pmr = N && u.idx.some(i => N.stops[i] && N.stops[i][3] === 1) ? ' <span class="pmr" title="Arrêt accessible en fauteuil roulant">♿ accessible</span>' : '';
   const head = `<div class="board-head"><h2>${esc(g.stop)}${pmr}</h2><span class="upd">${N && N.rt ? '📡 bus en direct quand ils émettent' : 'Horaires officiels'}</span></div>
-    <div class="urb-net">${urbDot(u.color)}<b>${esc(u.name)}</b>&nbsp;· ${esc(u.zone)}${u.com ? ' · ' + esc(u.com) : ''}</div>`;
+    <div class="urb-net">${urbDot(u.color)}<b>${esc(u.name)}</b>&nbsp;· ${esc(u.zone)}${u.com ? ' · ' + esc(u.com) : ''}</div>
+    <button class="btn small ghost share-stop" data-share-stop="${esc(g.name)}" title="Envoyer les prochains passages de cet arrêt">📤 Partager</button>`;
   if (board.loading){ card.innerHTML = head + `<div class="placeholder">Chargement des horaires ${esc(u.name)}…</div>`; return; }
   if (!N){ card.innerHTML = head + `<div class="placeholder"><div class="big">📵</div>${esc(board.error || 'Horaires indisponibles.')}</div>`; return; }
   if (N.rt && (!urb.rtAt[N.id] || now - urb.rtAt[N.id] > 20000) && !urb.rtBusy[N.id])
@@ -8626,6 +8658,48 @@ document.addEventListener('toggle', e => {
   } catch(e){}
 })();
 setTimeout(() => { try { renderBilan(); if (avion) renderAvionRes(); } catch(e){} }, 1500);
+/* ====================== Titre de l'onglet qui suit ce qu'on regarde + partage d'un arrêt (Web Share) + lien ?arret= ====================== */
+const VIEW_TITLE = { map: 'Carte en direct', trip: 'Mon trajet', board: 'Horaires', fiches: 'Fiches horaires', trafic: 'Infos trafic', avion: 'Avions' };
+function updateTitle(){
+  try {
+    let t = VIEW_TITLE[view] || '';
+    if (view === 'board' && board.group) t = board.group.name.replace(/ · [^·]+$/, '') + ' · ' + tr('prochains passages');
+    const v = typeof onBus !== 'undefined' && onBus ? rideVeh(onBus) : null;
+    if (v && v.route) t = '🚌 ' + v.route.s + (v.headsign ? ' → ' + v.headsign : '') + (t ? ' · ' + t : '');
+    document.title = (t ? tr(t) + ' · ' : '') + 'Car Jaune Live';
+  } catch(e){}
+}
+setInterval(updateTitle, 5000);
+/** Lien direct vers un arrêt : …/Car-Jaune-Live/?arret=Gare%20de%20St-Denis */
+function stopLink(name){ return SHARE_BASE + '?arret=' + encodeURIComponent(name); }
+async function shareStop(name){
+  const g = anyStopGroup(name); if (!g) return;
+  let lines = [];
+  try {
+    if (g.urb){ const N = urb.nets[g.urb.net]; if (N) lines = urbDepartures(N, g.urb.idx, Date.now(), 4).map(r => `${r.route.s} → ${r.dest} : ${fmtHM(r.eff)}`); }
+    else { const pool = gtfsRows(g), fr = ficheRows(g, pool); lines = (fr || pool).slice(0, 4).map(r => `${r.route.s} → ${r.dest} : ${fmtHM(r.eff)}${r.real != null ? ' 📡' : ''}`); }
+  } catch(e){}
+  const url = stopLink(g.name);
+  const text = `🚏 ${g.name.replace(/ · [^·]+$/, '')}` + (lines.length ? `\n${tr('Prochains passages')} :\n` + lines.join('\n') : '') + `\n${tr('En direct sur Car Jaune Live')} :`;
+  try { if (navigator.share){ await navigator.share({ title: g.name + ' · Car Jaune Live', text, url }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast(tr('Copié : colle-le dans un message.')); }
+  catch(e){ prompt(tr('Copie ce lien :'), url); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-share-stop]'); if (b) shareStop(b.dataset.shareStop); });
+// ouvrir un arrêt reçu par lien (?arret=…)
+(() => {
+  try {
+    const a = new URLSearchParams(location.search).get('arret'); if (!a) return;
+    history.replaceState(history.state, '', location.pathname);
+    const go = async (n) => {
+      let g = anyStopGroup(a);
+      if (!g && n < 20){ try { await urbStopsLoad(); } catch(e){} setTimeout(() => go(n + 1), 500); return; }
+      if (g){ $('#stopInput').value = g.name; selectStop(g); setView('board'); }
+    };
+    setTimeout(() => go(0), 900);
+  } catch(e){}
+})();
+
 
 /* ====================== ✈️ Avions : tableau des vols + girouette ======================
    Les vols viennent de mon appli Roland Garros Live (via le serveur, gardés 2 min).

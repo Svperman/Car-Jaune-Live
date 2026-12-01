@@ -1,0 +1,12 @@
+# Car Jaune Live — https://svperman.github.io/Car-Jaune-Live/
+User-agent: *
+Allow: /
+Disallow: /_test.html
+Disallow: /_bug.html
+Disallow: /_off.html
+Disallow: /tests/
+Disallow: /tools/
+Disallow: /apps-script/
+Disallow: /android-app/
+
+Sitemap: https://svperman.github.io/Car-Jaune-Live/sitemap.xml

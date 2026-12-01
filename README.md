@@ -106,3 +106,11 @@ Au premier lancement, colle l'adresse `/exec` de l'étape 1 (bouton **⚙️ Ser
 
 Remplace `index.html`, puis dans `sw.js` change `const VERSION = 'cj-v1'` → `'cj-v2'`,
 commit et push. Le téléphone prend la nouvelle version à la prochaine ouverture.
+
+## Référencement et partage
+
+- `robots.txt` et `sitemap.xml` : les moteurs de recherche trouvent l'appli (les pages de test et les outils sont exclus).
+- Balises Open Graph / Twitter dans `index.html` + image `icons/og-image.png` (1200×630) : aperçu propre quand on partage le lien (WhatsApp, Messenger, SMS…).
+- Le titre de l'onglet suit ce qu'on regarde (« Gare de St-Denis · prochains passages », « 🚌 E1 → St-Benoît » dans le car).
+- 📤 **Partager** sur un arrêt : envoie ses 4 prochains passages + un lien direct `?arret=Nom de l'arrêt` qui ouvre ses horaires.
+- Impression (Ctrl + P) : seulement les horaires, noir sur blanc, sans boutons ni carte.
