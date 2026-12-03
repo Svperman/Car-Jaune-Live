@@ -6724,6 +6724,14 @@ function urbStopPopup(N, i, ll){
 }
 
 /* ---------- bus en direct (Alternéo, Car’Sud, Kar’Ouest, Citalis) ---------- */
+/** Retard (s) d'une course d'après l'heure prévue en direct à un arrêt (numéro d'ordre q, à partir de 1) et l'horaire. */
+function urbDelayFrom(N, t, x){
+  const tp = N.tps[t[4]] || [], k = x.q - 1; if (k < 0 || k >= tp.length) return undefined;
+  const m = /^(\d{4})(\d{2})(\d{2})$/.exec(x.day || ''); if (!m) return undefined;
+  const day = midnightMs(Date.UTC(+m[1], +m[2] - 1, +m[3], 8));          // minuit (heure de La Réunion) du jour de la course
+  const d = Math.round((x.t - (day + (t[5] + tp[k]) * 60000)) / 1000);
+  return Math.abs(d) < 7200 ? d : undefined;
+}
 async function urbRtFetch(id){
   if (urb.rtBusy[id]) return urb.rtBusy[id];
   return urb.rtBusy[id] = (async () => {
@@ -6735,13 +6743,17 @@ async function urbRtFetch(id){
     if (!bytes) bytes = b64ToBytes((await call('getUrbanRt', id)).b64);   // le navigateur n'a pas le droit : on passe par ton serveur
     const N = await urbLoad(id); if (!N || !FeedMessage) return;
     const feed = FeedMessage.toObject(FeedMessage.decode(bytes), { longs: Number, defaults: false });
-    const delays = {}, list = [], byTrip = {};
+    const delays = {}, times = {}, list = [], byTrip = {};
     (feed.entity || []).forEach(en => {
       const tu = en.tripUpdate;
       if (tu && tu.trip && tu.trip.tripId){
         const st = (tu.stopTimeUpdate || []).find(x => (x.arrival && x.arrival.delay != null) || (x.departure && x.departure.delay != null));
         const d = st ? (st.departure && st.departure.delay != null ? st.departure.delay : st.arrival.delay) : tu.delay;
         if (d != null) delays[tu.trip.tripId] = d;
+        else {                                                           // Citalis : heures prévues seulement (pas de « retard ») → on le calcule plus bas
+          const nowS = Date.now() / 1000, nx = (tu.stopTimeUpdate || []).find(x => x.stopSequence && ((x.arrival && x.arrival.time) || (x.departure && x.departure.time)) >= nowS - 60);
+          if (nx) times[tu.trip.tripId] = { q: nx.stopSequence, t: ((nx.arrival && nx.arrival.time) || nx.departure.time) * 1000, day: tu.trip.startDate };
+        }
       }
     });
     const now = Date.now();
@@ -6756,6 +6768,7 @@ async function urbRtFetch(id){
       const o = { id: (v.vehicle && (v.vehicle.label || v.vehicle.id)) || en.id, lat: v.position.latitude, lon: v.position.longitude,
         bearing: v.position.bearing, route: ri != null ? N.R[ri] : { s: '?', c: N.color, t: 'FFFFFF', net: N.name },
         dest: t ? (N.heads[t[1]] || N.stops[N.pats[t[3]][N.pats[t[3]].length - 1]][0]) : '', delay: tid != null ? delays[tid] : undefined, age, net: N, ti, ts };
+      if (o.delay == null && t && times[tid]) o.delay = urbDelayFrom(N, t, times[tid]);
       list.push(o); if (tid) byTrip[tid] = o; if (ti != null && N.tripIds && N.tripIds[ti] !== tid) byTrip[N.tripIds[ti]] = o;   // aussi sous le numéro des horaires
     });
     urb.veh[id] = { list, byTrip }; urb.rtAt[id] = now;
