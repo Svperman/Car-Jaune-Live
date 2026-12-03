@@ -9,7 +9,9 @@ import { createHash } from 'node:crypto';
 
 export const NETS = [
   { id: 'citalis',  name: 'Citalis',   zone: 'Nord · CINOR',   color: 'E30613', rt: true,
-    url: 'https://www.data.gouv.fr/api/1/datasets/r/fc065c47-8644-4941-a8ca-4d8322a45749' },
+    url: 'https://www.data.gouv.fr/api/1/datasets/r/fc065c47-8644-4941-a8ca-4d8322a45749',
+    // le direct Citalis (Pysae) numérote ses courses selon les horaires Pysae, pas ceux de data.gouv : on fait le lien course par course
+    rtGtfs: 'https://pysae.com/api/v2/groups/citalis/gtfs/pub' },
   { id: 'karouest', name: 'Kar’Ouest', zone: 'Ouest · TCO',    color: '0081C6', rt: true,
     url: 'https://www.data.gouv.fr/api/1/datasets/r/c9c2f609-d0cd-4233-ad1b-cf86b9bf2dc8' },
   { id: 'alterneo', name: 'Alternéo',  zone: 'Sud · CIVIS',    color: '00A3A6', rt: true,
@@ -94,7 +96,7 @@ function encode(pts){
 }
 
 /* ---------- un réseau ---------- */
-export function buildNet(net, zipBytes, today = new Date()){
+export function buildNet(net, zipBytes, today = new Date(), rtZip = null){
   const files = {};
   const z = unzipSync(zipBytes);
   Object.keys(z).forEach(k => { files[k.split('/').pop()] = strFromU8(z[k]); });
@@ -236,7 +238,57 @@ export function buildNet(net, zipBytes, today = new Date()){
     from: minDate, to: maxDate, bbox: [r5(s), r5(w), r5(n), r5(e)],
     routes, stops, pats, tps, trips: tripsK, heads, cal, dates, shapes };
   if (net.rt) out.tripIds = tripIdsK;
+  if (net.rt && rtZip){ try { out.alias = rtAlias(rtZip, files, tripIdsK, today); } catch(e){ console.log('  (lien avec les courses du direct impossible : ' + e.message + ')'); } }
   return out;
+}
+
+/* ---------- lien « course du direct » → course des horaires, quand le direct utilise d'autres numéros (Citalis / Pysae) ----------
+   Même ligne, même premier et dernier arrêt, même heure de départ (à 3 min près), et qui roule les mêmes jours. */
+function gtfsFiles(zipBytes){ const f = {}, z = unzipSync(zipBytes); Object.keys(z).forEach(k => { f[k.split('/').pop()] = strFromU8(z[k]); }); return f; }
+function svcDays(files, today, span = 21){
+  const iso = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+  const days = []; for (let i = -1; i < span; i++) days.push(new Date(today.getTime() + i * 864e5));
+  const out = {}, add = (sid, d) => (out[sid] = out[sid] || new Set()).add(d);
+  parseCsv(files['calendar.txt']).forEach(c => {
+    const wk = [c.sunday, c.monday, c.tuesday, c.wednesday, c.thursday, c.friday, c.saturday];
+    days.forEach(d => { const k = iso(d); if (k >= c.start_date && k <= c.end_date && wk[d.getUTCDay()] === '1') add(c.service_id, k); });
+  });
+  parseCsv(files['calendar_dates.txt']).forEach(d => { if (d.exception_type === '1') add(d.service_id, d.date); else if (out[d.service_id]) out[d.service_id].delete(d.date); });
+  return out;
+}
+function tripKeys(files){
+  const rs = {}; parseCsv(files['routes.txt']).forEach(r => rs[r.route_id] = (r.route_short_name || r.route_id).toLowerCase());
+  const tr = {}; parseCsv(files['trips.txt']).forEach(t => tr[t.trip_id] = t);
+  const first = {}, last = {};
+  parseCsv(files['stop_times.txt']).forEach(st => {
+    const q = +st.stop_sequence, m = toMin(st.departure_time || st.arrival_time);
+    if (!first[st.trip_id] || q < first[st.trip_id][0]) first[st.trip_id] = [q, st.stop_id, m];
+    if (!last[st.trip_id] || q > last[st.trip_id][0]) last[st.trip_id] = [q, st.stop_id];
+  });
+  const out = {};
+  Object.keys(first).forEach(id => { const t = tr[id]; if (t && last[id]) out[id] = { r: rs[t.route_id], a: first[id][1], b: last[id][1], m: first[id][2], s: t.service_id }; });
+  return out;
+}
+export function rtAlias(rtZip, files, tripIds, today){
+  const R = gtfsFiles(rtZip), rk = tripKeys(R), gk = tripKeys(files), rd = svcDays(R, today), gd = svcDays(files, today);
+  const idx = {}; tripIds.forEach((t, i) => { if (!(t in idx)) idx[t] = i; });
+  const by = {};
+  Object.keys(gk).forEach(id => { if (!(id in idx)) return; const k = gk[id]; (by[k.r + '|' + k.a + '|' + k.b] = by[k.r + '|' + k.a + '|' + k.b] || []).push(id); });
+  const alias = {}; let n = 0, tot = 0;
+  Object.keys(rk).forEach(id => {
+    const k = rk[id], days = rd[k.s]; if (!days || !days.size) return;
+    tot++;
+    let best = null, bs = 0;
+    (by[k.r + '|' + k.a + '|' + k.b] || []).forEach(g => {
+      const dm = Math.abs(gk[g].m - k.m); if (dm > 3) return;
+      const gs = gd[gk[g].s]; if (!gs) return;
+      let c = 0; days.forEach(d => { if (gs.has(d)) c++; });
+      const sc = c * 10 - dm; if (c && sc > bs){ bs = sc; best = g; }
+    });
+    if (best != null){ alias[id] = idx[best]; n++; }
+  });
+  console.log(`  lien direct → horaires : ${n}/${tot} courses`);
+  return alias;
 }
 
 /* ---------- index des arrêts pour la recherche (onglet Horaires) ----------
@@ -309,7 +361,12 @@ async function main(){
         if (!r.ok) throw new Error('HTTP ' + r.status);
         bytes = new Uint8Array(await r.arrayBuffer());
       }
-      const d = buildNet(net, bytes);
+      let rtZip = null;
+      if (net.rtGtfs && !local){
+        try { const g = await fetch(net.rtGtfs, { redirect: 'follow', headers: { 'User-Agent': 'CarJauneLive/1.0 (+github.com/Svperman/Car-Jaune-Live)' } }); if (g.ok) rtZip = new Uint8Array(await g.arrayBuffer()); else console.log('  horaires du direct : HTTP ' + g.status); }
+        catch(e){ console.log('  horaires du direct : ' + e.message); }
+      } else if (net.rtGtfs && local && existsSync(local + '/' + net.id + '-rt.zip')) rtZip = new Uint8Array(readFileSync(local + '/' + net.id + '-rt.zip'));
+      const d = buildNet(net, bytes, new Date(), rtZip);
       const json = JSON.stringify(d);
       writeFileSync(`data/urbain/${net.id}.json`, json);
       allStops[net.id] = stopGroupsOf(d, communeOf);

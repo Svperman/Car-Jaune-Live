@@ -6600,7 +6600,7 @@ function urbLoad(id){
     // ligne d'un bus en direct : par identifiant, sinon par numéro (« 05 » = « 5 », « 64A ») — les flux n'utilisent pas toujours les mêmes codes
     N.routeById = {}; N.R.forEach((r, i) => { N.routeById[r.id] = i; });
     N.R.forEach((r, i) => { [r.s, String(r.id).replace(/^0+(?=.)/, ''), String(r.s).replace(/^0+(?=.)/, '')].forEach(k => { if (k != null && !(k in N.routeById)) N.routeById[k] = i; }); });
-    if (N.tripIds){ N.tripIdx = {}; N.tripIds.forEach((t, i) => N.tripIdx[t] = i); }
+    if (N.tripIds){ N.tripIdx = {}; N.tripIds.forEach((t, i) => N.tripIdx[t] = i); if (N.alias) Object.keys(N.alias).forEach(t => { if (!(t in N.tripIdx)) N.tripIdx[t] = N.alias[t]; }); }   // alias : numéros de course du direct (Citalis)
     urb.nets[id] = N; delete urb.loading[id];
     urbDraw(true);
     return N;
@@ -6756,7 +6756,7 @@ async function urbRtFetch(id){
       const o = { id: (v.vehicle && (v.vehicle.label || v.vehicle.id)) || en.id, lat: v.position.latitude, lon: v.position.longitude,
         bearing: v.position.bearing, route: ri != null ? N.R[ri] : { s: '?', c: N.color, t: 'FFFFFF', net: N.name },
         dest: t ? (N.heads[t[1]] || N.stops[N.pats[t[3]][N.pats[t[3]].length - 1]][0]) : '', delay: tid != null ? delays[tid] : undefined, age, net: N, ti, ts };
-      list.push(o); if (tid) byTrip[tid] = o;
+      list.push(o); if (tid) byTrip[tid] = o; if (ti != null && N.tripIds && N.tripIds[ti] !== tid) byTrip[N.tripIds[ti]] = o;   // aussi sous le numéro des horaires
     });
     urb.veh[id] = { list, byTrip }; urb.rtAt[id] = now;
     urbDrawVeh();
