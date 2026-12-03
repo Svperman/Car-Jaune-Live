@@ -52,7 +52,7 @@ await t('arrêts les plus proches du départ et de l’arrivée (bus et cars jau
 await t('vue simple : le prochain bus Citalis de l’itinéraire', async () => {
   const r = await page.evaluate(`(() => { pl.resAt = Date.now(); const at = pl.at; pl.at = null;
     const d = simpleData(); pl.at = at; openSimple(); const txt = document.getElementById('simpleBox').innerText; document.getElementById('simpleOv').hidden = true;
-    return [d && d.plan, d && d.rows[0].net, txt.slice(0, 200)]; })()`);
+    return [d && d.plan, d && d.rows[0].net, txt.slice(0, 500)]; })()`);
   console.log('    ', JSON.stringify(r));
   return (r[0] && r[1] === 'Citalis' && /Citalis/.test(r[2]) && /à pied/.test(r[2])) || JSON.stringify(r);
 });
@@ -72,6 +72,24 @@ await t('vue simple : arrêt Car Jaune choisi → cars jaunes ET bus de ville du
     return [d && d.mix, d ? [...new Set(d.rows.map(x => x.net))] : null, /sv-list/.test(html)]; })()`);
   console.log('    ', JSON.stringify(r));
   return (r[0] && r[1].includes('Car Jaune') && r[1].includes('Citalis') && r[2]) || JSON.stringify(r);
+});
+await t('vue simple « je rentre » : choisir sa commune, puis loin de chez soi → le car qui y ramène', async () => {
+  const r = await page.evaluate(`(async () => { const sv = { res: pl.res, g: board.group }; pl.res = null; board.group = null;
+    localStorage.removeItem('cj_sv_dest'); svDest = {}; svPlan = { key: '', res: null, at: 0, busy: false, pos: null };
+    myPos = { lat: -20.8792, lon: 55.4482, acc: 10 }; myFixAt = Date.now();            // je suis à la gare de St-Denis
+    openSimple(); const ask = !!document.querySelector('[data-svdest]') && /Où rentres-tu/.test(document.getElementById('simpleBox').textContent);
+    document.querySelector('[data-svdest]').click();
+    const iP = SV_PLACES.findIndex(p => p[0] === 'Saint-Pierre');
+    document.querySelector('[data-svp="' + iP + '"]').click(); document.querySelector('[data-svp="done"]').click();
+    for (let i = 0; i < 50 && !(svPlan.res); i++) await new Promise(r => setTimeout(r, 200));
+    renderSimple(); const d = simpleData(), txt = document.getElementById('simpleBox').textContent;
+    // vice-versa : maison = St-Denis, 2e lieu = St-Pierre ; à St-Denis → vers St-Pierre
+    svDest = { home: { label: 'Saint-Denis', lat: -20.8789, lon: 55.4481, r: 6000 }, other: { label: 'Saint-Pierre', lat: -21.3393, lon: 55.4781, r: 6000 } };
+    const tg = svTarget();
+    document.getElementById('simpleOv').hidden = true; pl.res = sv.res; board.group = sv.g; localStorage.removeItem('cj_sv_dest'); svDest = {};
+    return [ask, JSON.parse(localStorage.getItem('cj_sv_dest') || 'null'), d && d.plan, d && d.rows[0].route.s, /Vers Saint-Pierre/.test(txt), tg && tg.dest.label]; })()`);
+  console.log('    ', JSON.stringify(r));
+  return (r[0] && r[2] && r[3] === 'O1' && r[4] && r[5] === 'Saint-Pierre') || JSON.stringify(r);
 });
 await t('voir sur la carte : tracé + bouton pour revenir', async () => {
   await page.click('[data-plmap="0"]');

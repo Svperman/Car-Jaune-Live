@@ -776,7 +776,7 @@
   #followBar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sv-open{float:right;margin-top:4px}
   #simpleOv{position:fixed;inset:0;z-index:100000;background:var(--fond);color:var(--texte);display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
-  #simpleBox{max-height:100%}
+  #simpleBox{max-height:100%;padding-top:64px;width:100%}
   #simpleOv[hidden]{display:none}
   #simpleClose{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px}
   #simpleBox{text-align:center;max-width:520px;width:100%}
@@ -789,6 +789,14 @@
   .sv-dl{display:inline-block;font-size:20px;font-weight:800;margin-top:14px;padding:6px 16px;border-radius:12px;background:var(--carte)}
   .sv-dl.late{background:#fde2e2;color:#b91c1c}.sv-dl.ok{background:#dcfce7;color:#166534}.sv-dl.early{background:#dbeafe;color:#1e40af}
   .sv-next{margin-top:22px;font-size:17px}
+  .sv-dest{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;right:70px;border:0;border-radius:16px;background:var(--carte);color:var(--texte);font:inherit;font-size:15px;text-align:left;padding:10px 14px;box-shadow:var(--ombre);cursor:pointer}
+  .sv-legs{display:flex;justify-content:center;margin-top:10px}.sv-legs .pl-chips{justify-content:center}
+  .sv-legs .badge{font-size:18px;padding:3px 10px}.sv-legs .pl-w,.sv-legs .pl-sep{font-size:16px;line-height:1}
+  .sv-pick{max-width:520px;margin:0 auto;text-align:left}.sv-pick h2{margin:50px 0 6px;font-size:26px}
+  .sv-pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  .sv-pb{border:2px solid var(--ligne);background:var(--carte);color:var(--texte);border-radius:14px;padding:12px 10px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;text-align:left}
+  .sv-pb.on{border-color:#F6BE00;background:#FFF6D6;color:#222}.sv-pb.wide{width:100%;margin:6px 0}.sv-pb small{font-weight:400;color:var(--gris)}
+  .sv-pact{display:flex;justify-content:space-between;gap:10px;margin:14px 0 30px}
   .sv-list{margin:22px auto 0;max-width:420px;text-align:left;background:var(--carte);border-radius:16px;padding:6px 14px}
   .sv-lh{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--gris);font-weight:700;padding:6px 0}
   .sv-li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--ligne)}
@@ -9229,16 +9237,67 @@ setInterval(() => { try { followBar(); } catch(e){} }, 4000);
 
 /* ---------- 🔎 Vue simple ----------
    Ton prochain car en très gros (Mon trajet, sinon l'arrêt choisi) : ligne, dans combien de minutes, retard. */
+/* ---------- 🧭 Vue simple « je rentre » : où que tu sois, les bus et cars qui t'emmènent chez toi (et l'inverse) ----------
+   Demande du 03/12 : « comme je suis dans l'Ouest, les Kar'Ouest qui pourront m'emmener sur Saint-Denis ; vice-versa pour les autres communes ».
+   Deux lieux : 🏠 « je rentre à » (ex. Saint-Denis) et, en option, « depuis chez moi je vais à » (ex. Saint-Paul).
+   Loin de chez toi → trajet vers chez toi ; à moins de 3 km de chez toi → trajet vers l'autre lieu. Calcul : l'itinéraire « Où vas-tu ? ». */
+const SV_PLACES = [['Saint-Denis', -20.8789, 55.4481], ['Sainte-Marie', -20.8969, 55.5490], ['Sainte-Suzanne', -20.9064, 55.6070], ['Saint-André', -20.9633, 55.6503],
+  ['Bras-Panon', -21.0014, 55.6772], ['Saint-Benoît', -21.0339, 55.7128], ['Sainte-Rose', -21.1286, 55.7961], ['La Plaine-des-Palmistes', -21.1350, 55.6264],
+  ['Saint-Philippe', -21.3592, 55.7678], ['Saint-Joseph', -21.3778, 55.6197], ['Petite-Île', -21.3536, 55.5636], ['Saint-Pierre', -21.3393, 55.4781],
+  ['Le Tampon', -21.2781, 55.5177], ['Entre-Deux', -21.2467, 55.4719], ['Saint-Louis', -21.2861, 55.4111], ['L’Étang-Salé', -21.2650, 55.3667],
+  ['Les Avirons', -21.2408, 55.3392], ['Saint-Leu', -21.1706, 55.2886], ['Les Trois-Bassins', -21.1050, 55.2989], ['Saint-Paul', -21.0096, 55.2695],
+  ['Le Port', -20.9372, 55.2919], ['La Possession', -20.9253, 55.3358], ['Cilaos', -21.1342, 55.4714], ['Salazie', -21.0275, 55.5397]];
+let svDest = lsObj('cj_sv_dest'), svPlan = { key: '', res: null, at: 0, busy: false, pos: null }, svPick = null;
+const svOkPlace = p => p && isFinite(p.lat) && isFinite(p.lon) && p.label;
+function svSave(){ try { localStorage.setItem('cj_sv_dest', JSON.stringify(svDest)); } catch(e){} }
+const svPosOk = () => myPos && isFinite(myPos.lat) && Date.now() - (myFixAt || 0) < 10 * 60e3;
+function svTarget(){
+  const h = svOkPlace(svDest.home) ? svDest.home : null, o = svOkPlace(svDest.other) ? svDest.other : null;
+  if (!h || !svPosOk()) return null;
+  if (distM(myPos.lat, myPos.lon, h.lat, h.lon) > (h.r || 3000)) return { dest: h, home: true };
+  return o && distM(myPos.lat, myPos.lon, o.lat, o.lon) > (o.r || 3000) ? { dest: o, home: false } : null;
+}
+function svPlanTick(tg){
+  const now = Date.now(), key = tg.dest.label + '|' + tg.dest.lat;
+  if (svPlan.busy) return;
+  if (svPlan.key === key && now - svPlan.at < 60e3 && svPlan.pos && distM(svPlan.pos.lat, svPlan.pos.lon, myPos.lat, myPos.lon) < 300) return;
+  svPlan.busy = true; const pos = { lat: myPos.lat, lon: myPos.lon };
+  plSearch(pos, tg.dest, now).then(R => { svPlan = { key, res: R, at: Date.now(), busy: false, pos }; renderSimple(); })
+    .catch(() => { svPlan = { key, res: { list: [] }, at: Date.now(), busy: false, pos }; renderSimple(); });
+}
+function svLocate(){
+  if (svPosOk() || !navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(p => { myPos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }; myFixAt = Date.now(); renderSimple(); },
+    () => {}, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+}
+/** Trajets « Où vas-tu ? » → lignes de la Vue simple (le premier véhicule à prendre, et le reste du trajet en pastilles). */
+function svPlanRows(list, now){
+  return list.map(o => { const l = o.legs.find(x => x.m !== 'walk'), w = o.legs[0].m === 'walk' ? o.legs[0] : null;
+    const chips = o.legs.map(x => x.m === 'walk' ? (x.min >= 2 || !x.xfer ? `<span class="pl-w">🚶${x.min}</span>` : '') : badge(x.route)).filter(Boolean).join('<span class="pl-sep">›</span>');
+    return { route: l.route, eff: l.dep, sched: l.dep - (l.late || 0), real: l.live ? l.dep : null, dest: l.head, stop: l.from, net: l.net, walk: w ? w.min : 0, leave: o.leave, arr: o.arr, chips, x: o.x }; })
+    .filter(r => r.eff > now - 30e3).sort((a, b) => a.leave - b.leave);
+}
 function simpleData(){
   const now = Date.now();
-  // 1) l'itinéraire cherché dans « Où vas-tu ? » (bus de ville ou car jaune) : le premier véhicule à prendre
+  // 1) l'itinéraire cherché il y a moins de 30 min dans « Où vas-tu ? »
   try {
-    if (pl.to && pl.res && pl.res.list.length && now - (pl.resAt || 0) < 3 * 3600e3){
+    if (pl.to && pl.res && pl.res.list.length && now - (pl.resAt || 0) < 30 * 60e3){
       if (now - pl.resAt > 60e3 && !pl.busy && !pl.at) plRun();       // à jour (retards, bus suivant)
-      const rows = pl.res.list.map(o => { const l = o.legs.find(x => x.m !== 'walk'), w = o.legs[0].m === 'walk' ? o.legs[0] : null;
-        return { route: l.route, eff: l.dep, sched: l.dep - (l.late || 0), real: l.live ? l.dep : null, dest: l.head, stop: l.from, net: l.net, walk: w ? w.min : 0, leave: o.leave, arr: o.arr }; })
-        .filter(r => r.eff > now - 30e3).sort((a, b) => a.eff - b.eff);
+      const rows = svPlanRows(pl.res.list, now);
       if (rows.length) return { from: rows[0].stop, to: pl.to.label, rows, plan: true };
+    }
+  } catch(e){}
+  // 2) « je rentre » : de ma position vers chez moi (ou vers l'autre lieu quand je suis chez moi)
+  try {
+    if (svOkPlace(svDest.home) && !svPosOk()) svLocate();
+    const tg = svTarget();
+    if (tg){
+      svPlanTick(tg);
+      const key = tg.dest.label + '|' + tg.dest.lat;
+      if (svPlan.key !== key || !svPlan.res) return { wait: true, to: tg.dest.label };
+      const rows = svPlanRows(svPlan.res.list, now);
+      if (rows.length) return { from: rows[0].stop, to: tg.dest.label, rows, plan: true, home: tg.home };
+      return { none: true, to: tg.dest.label };
     }
   } catch(e){}
   try {
@@ -9285,6 +9344,36 @@ function simpleUrbNear(g, now){
   });
   return out.filter(r => r.eff > now - 30e3);
 }
+function svPlanList(rows){
+  if (!rows.length) return '';
+  return `<div class="sv-list"><div class="sv-lh">Autres possibilités</div>` + rows.map(x => `<div class="sv-li"><span class="sv-ld"><span class="pl-chips">${x.chips}</span>
+      <small>pars à ${fmtHM(x.leave)} · arrivée ${fmtHM(x.arr)}</small></span><span class="sv-lt${x.real != null ? ' live' : ''}">${fmtHM(x.eff)}</span></div>`).join('') + `</div>`;
+}
+function renderSvPick(box){
+  const cur = svPick === 'home' ? svDest.home : svDest.other;
+  const pick = (p, i) => `<button class="sv-pb${cur && cur.label === p[0] ? ' on' : ''}" data-svp="${i}">${esc(p[0])}</button>`;
+  box.innerHTML = `<div class="sv-pick"><h2>${svPick === 'home' ? '🏠 Je rentre à…' : '↔️ Depuis chez moi, je vais à…'}</h2>
+    <p class="muted">${svPick === 'home' ? 'Loin de chez toi, la Vue simple te montre les bus de ville et les cars jaunes qui t’y ramènent.' : 'Quand tu es chez toi, la Vue simple te montre le trajet vers ce lieu (facultatif).'}</p>
+    ${pl.to && svOkPlace(pl.to) ? `<button class="sv-pb wide" data-svp="pl">📍 ${esc(pl.to.label)} <small>(ta dernière recherche)</small></button>` : ''}
+    ${myPos && isFinite(myPos.lat) ? `<button class="sv-pb wide" data-svp="me">📍 Là où je suis maintenant <small>(${svPick === 'home' ? 'tu es chez toi' : 'ton 2ᵉ lieu'})</small></button>` : ''}
+    <div class="sv-pgrid">${SV_PLACES.map(pick).join('')}</div>
+    <div class="sv-pact">${svPick === 'home' ? `<button class="btn ghost" data-svp="next">Ensuite : un 2ᵉ lieu (facultatif) ›</button>` : `<button class="btn ghost" data-svp="none">Pas de 2ᵉ lieu</button>`}
+    <button class="btn" data-svp="done">OK</button></div></div>`;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-svdest]')){ svPick = 'home'; renderSimple(); return; }
+  const b = e.target.closest('[data-svp]'); if (!b) return;
+  const k = b.dataset.svp;
+  if (k === 'done'){ svPick = null; svPlan.key = ''; svLocate(); renderSimple(); return; }
+  if (k === 'next'){ svPick = 'other'; renderSimple(); return; }
+  if (k === 'none'){ svDest.other = null; svSave(); svPick = null; svPlan.key = ''; renderSimple(); return; }
+  // une commune : « arrivé » à moins de 6 km de son centre ; un point précis (adresse, ma position) : à moins de 1,5 km
+  const p = k === 'pl' ? { label: pl.to.label, lat: pl.to.lat, lon: pl.to.lon, r: 1500 } : k === 'me' ? { label: svPick === 'home' ? 'Chez moi' : 'Mon autre lieu', lat: myPos.lat, lon: myPos.lon, r: 1500 }
+    : SV_PLACES[+k] ? { label: SV_PLACES[+k][0], lat: SV_PLACES[+k][1], lon: SV_PLACES[+k][2], r: 6000 } : null;
+  if (!p) return;
+  svDest[svPick === 'home' ? 'home' : 'other'] = p; svSave(); svPlan.key = '';
+  renderSimple();
+});
 function simpleNextList(rows){
   if (!rows.length) return '';
   const now = Date.now();
@@ -9296,20 +9385,26 @@ function simpleNextList(rows){
 }
 function renderSimple(){
   const ov = $('#simpleOv'); if (!ov || ov.hidden) return;
-  const d = simpleData(), box = $('#simpleBox');
-  if (!d){ box.innerHTML = `<div class="sv-empty">Cherche un trajet avec <b>Où vas-tu ?</b>, remplis <b>Mon trajet</b> ou choisis un arrêt dans <b>Horaires</b> : ton prochain bus ou car jaune s’affichera ici en grand.</div>`; return; }
+  const box = $('#simpleBox');
+  if (svPick) return renderSvPick(box);
+  const d = simpleData(), tg = svOkPlace(svDest.home) ? svTarget() : null;
+  const bar = !svOkPlace(svDest.home) ? `<button class="sv-dest" data-svdest>🏠 <b>Où rentres-tu ?</b> Choisis ta commune : je te montrerai les bus et cars jaunes pour y aller, d’où que tu sois</button>`
+    : `<button class="sv-dest" data-svdest>🧭 ${tg ? `Vers <b>${esc(tg.dest.label)}</b>` : `🏠 ${esc(svDest.home.label)}${svDest.other ? ' ⇄ ' + esc(svDest.other.label) : ''}`} · <u>changer</u></button>`;
+  if (d && d.wait){ box.innerHTML = bar + `<div class="sv-empty">🔎 Je cherche les bus et cars jaunes vers <b>${esc(d.to)}</b>…</div>`; return; }
+  if (d && d.none){ box.innerHTML = bar + `<div class="sv-empty">😕 Aucun bus ni car jaune vers <b>${esc(d.to)}</b> depuis ici dans les 4 prochaines heures.</div>`; return; }
+  if (!d){ box.innerHTML = bar + `<div class="sv-empty">Cherche un trajet avec <b>Où vas-tu ?</b>, remplis <b>Mon trajet</b> ou choisis un arrêt dans <b>Horaires</b> : ton prochain bus ou car jaune s’affichera ici en grand.</div>`; return; }
   const r = d.rows[0], n = d.rows[1], m = Math.max(0, Math.round((r.eff - Date.now()) / 60000));
   const dl = r.real != null ? Math.round((r.real - r.sched) / 60000) : null;
-  box.innerHTML = `<div class="sv-from">${esc(d.from)}${d.to ? ' → ' + esc(d.to) : ''}</div>
+  box.innerHTML = bar + `<div class="sv-from">${esc(d.from)}${d.to ? ' → ' + esc(d.to) : ''}</div>
     <div class="sv-line">${badge(r.route)}${r.net ? `<small class="sv-net">${esc(r.net)}</small>` : ''}</div>
     <div class="sv-when${m <= 0 ? ' q' : ''}">${m <= 0 ? 'À quai' : m < 60 ? m + '<small> min</small>' : fmtHM(r.eff)}</div>
     <div class="sv-time">départ ${fmtHM(r.eff)}${r.dest ? ' · vers ' + esc(r.dest) : ''}${d.mix && r.stop ? ' · arrêt ' + esc(r.stop) : ''}</div>
     ${r.walk && (d.plan || d.near) ? `<div class="sv-walk">🚶 ${r.walk} min à pied jusqu’à <b>${esc(r.stop)}</b>${d.plan ? ` · pars à <b>${fmtHM(r.leave)}</b>` : ''}</div>` : ''}
-    ${d.plan ? `<div class="sv-time">arrivée vers ${fmtHM(r.arr)}</div>` : ''}
+    ${d.plan ? `<div class="sv-legs">${r.chips || ''}</div><div class="sv-time">arrivée vers <b>${fmtHM(r.arr)}</b>${r.x ? ' · ' + r.x + ' correspondance' : ''}</div>` : ''}
     <div class="sv-dl ${dl == null ? '' : dl >= 2 ? 'late' : dl <= -2 ? 'early' : 'ok'}">${dl == null ? 'horaire prévu' : dl >= 2 ? dl + ' min de retard' : dl <= -2 ? -dl + ' min d’avance' : 'à l’heure'}</div>
-    ${d.mix ? simpleNextList(d.rows.slice(1, 6)) : n ? `<div class="sv-next">Suivant : ${badge(n.route)} ${midnightMs(n.eff) === midnightMs(Date.now()) ? fmtHM(n.eff) : fmtDayHM(n.eff)}</div>` : ''}`;
+    ${d.plan ? svPlanList(d.rows.slice(1, 5)) : d.mix ? simpleNextList(d.rows.slice(1, 6)) : n ? `<div class="sv-next">Suivant : ${badge(n.route)} ${midnightMs(n.eff) === midnightMs(Date.now()) ? fmtHM(n.eff) : fmtDayHM(n.eff)}</div>` : ''}`;
 }
-function openSimple(){ $('#simpleOv').hidden = false; try { if (tripReady() && !tripBoard.data) loadTripBoard(); } catch(e){} renderSimple(); }
+function openSimple(){ $('#simpleOv').hidden = false; svLocate(); try { if (tripReady() && !tripBoard.data) loadTripBoard(); } catch(e){} renderSimple(); }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-simple]')) openSimple();
   else if (e.target.closest('#simpleClose')) $('#simpleOv').hidden = true;
