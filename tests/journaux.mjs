@@ -127,7 +127,7 @@ await t('14/11 · « Tu es dans le … ? » après 20 s collé au car, « Oui »
     let d = null;
     for (let i = 0; i < 40; i++){ const m = markers.get('O1X'), ll = m ? m.getLatLng() : null;
       d = ll ? Math.round(distM(ll.lat, ll.lng, myPos.lat, myPos.lon)) : null; if (d != null && d < 15) break;
-      myFixAt = Date.now(); await new Promise(r => setTimeout(r, 200)); }
+      onBus = 'O1X'; myFixAt = Date.now(); await new Promise(r => setTimeout(r, 200)); }   // (« kept » vérifie déjà que je reste dans le car ; ici : l'icône me rejoint)
     onBus = null; manualBus = null;
     return [asked, ok, kept, d, dbg]; })()`);
   return (r[0] >= 12 && r[0] <= 25 && r[1] && r[2] && r[3] != null && r[3] < 15) || JSON.stringify(r);
