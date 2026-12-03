@@ -162,11 +162,28 @@ await t('bus urbain en direct : glisse vers sa nouvelle position (même marqueur
   const r = await page.evaluate(`(async () => {
     const v = urb.veh.karouest.list[0], k = [...urbMk.keys()].find(x => x.startsWith('karouest|')), mk = urbMk.get(k);
     const a = mk.getLatLng(), to = [a.lat + 0.003, a.lng + 0.003];
-    urb.veh.karouest = { list: [Object.assign({}, v, { lat: to[0], lon: to[1] })], byTrip: {} }; urbDrawVeh();
+    urb.veh.karouest = { list: [Object.assign({}, v, { lat: to[0], lon: to[1], ti: null })], byTrip: {} }; urbDrawVeh();   // course inconnue : simple glissement
     await new Promise(r => setTimeout(r, 2500)); const mid = urbMk.get(k).getLatLng();
     await new Promise(r => setTimeout(r, 4500)); const fin = urbMk.get(k).getLatLng();
     return [urbMk.get(k) === mk, mid.lat > a.lat + 0.0003 && mid.lat < to[0] - 0.0003, Math.abs(fin.lat - to[0]) < 1e-6]; })()`);
   return (r[0] && r[1] && r[2]) || JSON.stringify(r);
+});
+await t('bus Kar’Ouest en direct : avance en continu sur sa ligne entre deux positions (comme l’appli Kar’Ouest)', async () => {
+  const r = await page.evaluate(`(async () => {
+    const v0 = urb.veh.karouest.list[0], N = v0.net;
+    const ti = N.trips.findIndex((t, i) => { const P = urbPath(N, i); return P && P.len > 3000; });
+    const P = urbPath(N, ti), p1 = urbPathAt(P, 1000), now = Date.now();
+    const v = Object.assign({}, v0, { ti, lat: p1[0], lon: p1[1], ts: now - 30000 });
+    urb.veh.karouest = { list: [v], byTrip: {} }; urbDrawVeh();
+    const k = [...urbMk.keys()].find(x => x.startsWith('karouest|')), mk = urbMk.get(k);
+    const sAt = () => { const ll = mk.getLatLng(); return urbPathProj(P, ll.lat, ll.lng); };
+    const a = sAt(); await new Promise(r => setTimeout(r, 1500)); const b = sAt();
+    // nouvelle position un peu derrière celle affichée : pas de recul
+    const p2 = urbPathAt(P, a.s - 50); urb.veh.karouest = { list: [Object.assign({}, v, { lat: p2[0], lon: p2[1], ts: Date.now() - 5000 })], byTrip: {} }; urbDrawVeh();
+    await new Promise(r => setTimeout(r, 600)); const c = sAt();
+    return [!!mk._trk, Math.round(a.s), Math.round(b.s), Math.round(c.s), Math.round(Math.max(a.off, b.off, c.off))]; })()`);
+  console.log('    ', JSON.stringify(r));
+  return (r[0] && r[1] > 1050 && r[2] > r[1] + 3 && r[3] >= r[2] - 1 && r[4] < 5) || JSON.stringify(r);
 });
 await t('dans un bus Kar’Ouest : « je suis dans ce bus », mode GO avec ses arrêts, alerte de descente', async () => {
   const r = await page.evaluate(`(async () => {

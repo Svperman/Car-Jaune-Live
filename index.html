@@ -6820,6 +6820,91 @@ function urbGlide(mk, to){
   };
   mk._raf = requestAnimationFrame(step);
 }
+/* ---------- bus de ville en direct : ils avancent EN CONTINU le long de leur ligne (demande du 03/12, « comme l'appli Kar’Ouest ») ----------
+   Entre deux positions (envoyées toutes les 30 s environ, déjà vieilles de 30 à 45 s), on fait rouler le bus sur le tracé de sa course :
+   à sa vitesse mesurée entre deux positions, sinon à la vitesse prévue par l'horaire. Il s'arrête net au terminus, ne fait jamais demi-tour,
+   et quand une nouvelle position arrive, l'écart est rattrapé en douceur. Bus sans course connue : simple glissement (urbGlide). */
+const URB_MAX_AHEAD = 90e3;              // on ne prolonge pas au-delà de 90 s sans nouvelle position
+const URB_CORR = 4000;                   // durée du rattrapage quand une position arrive (ms)
+/** Le chemin complet d'une course : points du tracé + distance cumulée, et distance de chaque arrêt. */
+function urbPath(N, ti){
+  N.paths = N.paths || {};
+  if (N.paths[ti] !== undefined) return N.paths[ti];
+  const t = N.trips[ti]; if (!t) return N.paths[ti] = null;
+  const pat = N.pats[t[3]], tp = N.tps[t[4]] || [], pts = [], cum = [], stopS = [0];
+  for (let k = 0; k < pat.length - 1; k++){
+    const sg = urbSeg(N, t[0], pat[k], pat[k + 1]), base = cum.length ? cum[cum.length - 1] : 0;
+    sg.pts.forEach((p, j) => { if (j === 0 && pts.length) return; pts.push(p); cum.push(base + sg.cum[j]); });
+    stopS.push(cum[cum.length - 1]);
+  }
+  if (pts.length < 2) return N.paths[ti] = null;
+  return N.paths[ti] = { pts, cum, len: cum[cum.length - 1], stopS, min: pat.map((_, k) => t[5] + (tp[k] || 0)) };
+}
+/** Position (distance le long du chemin) la plus proche d'un point, et distance au chemin en mètres. */
+function urbPathProj(P, lat, lon, lo, hi){
+  // fenêtre [lo, hi] (m) autour de la dernière position : évite de « sauter » sur l'autre côté d'une boucle
+  let i0 = 0, i1 = P.pts.length - 1;
+  if (lo != null){ while (i0 < i1 - 1 && P.cum[i0 + 1] < lo) i0++; i1 = i0 + 1; while (i1 < P.pts.length - 1 && P.cum[i1] < hi) i1++; }
+  const pr = urbProj(P.pts.slice(i0, i1 + 1), lat, lon); pr.i += i0;
+  const a = P.pts[pr.i], b = P.pts[pr.i + 1] || a;
+  const s = P.cum[pr.i] + (P.cum[pr.i + 1] != null ? (P.cum[pr.i + 1] - P.cum[pr.i]) * pr.f : 0);
+  const q = [a[0] + (b[0] - a[0]) * pr.f, a[1] + (b[1] - a[1]) * pr.f];
+  return { s, off: distM(lat, lon, q[0], q[1]) };
+}
+function urbPathAt(P, s){
+  s = Math.max(0, Math.min(P.len, s));
+  let lo = 0, hi = P.cum.length - 1;
+  while (hi - lo > 1){ const m = (lo + hi) >> 1; if (P.cum[m] <= s) lo = m; else hi = m; }
+  const a = P.pts[lo], b = P.pts[hi], L = P.cum[hi] - P.cum[lo], g = L ? (s - P.cum[lo]) / L : 0;
+  return [a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g];
+}
+/** Vitesse prévue par l'horaire au point s (m/s), bornée. */
+function urbSchedSpeed(P, s){
+  let k = 0; while (k < P.stopS.length - 2 && P.stopS[k + 1] <= s) k++;
+  const d = P.stopS[k + 1] - P.stopS[k], m = (P.min[k + 1] - P.min[k]) * 60;
+  return m > 0 ? Math.max(2, Math.min(17, d / m)) : 8;
+}
+/** Met le marqueur sur « rails » : renvoie false si la course n'est pas connue (on garde alors le glissement). */
+function urbTrack(mk, v){
+  if (v.ti == null || !v.net) { mk._trk = null; return false; }
+  const P = urbPath(v.net, v.ti); if (!P) { mk._trk = null; return false; }
+  const old = mk._trk, same = old && old.P === P;
+  if (same && v.ts && v.ts === old.ts) return true;                       // même position qu'avant : rien de neuf
+  let pr = same ? urbPathProj(P, v.lat, v.lon, old.s0 - 300, old.s0 + 4000) : null;
+  if (!pr || pr.off > 120) pr = urbPathProj(P, v.lat, v.lon);
+  if (pr.off > 250){ mk._trk = null; return false; }                    // le bus n'est pas sur le tracé de sa course (détour, erreur)
+  const ts = v.ts || Date.now();
+  let speed = urbSchedSpeed(P, pr.s);
+  if (same && ts > old.ts + 5000){
+    const obs = (pr.s - old.s0) / ((ts - old.ts) / 1000);
+    if (obs >= 0 && obs < 25) speed = 0.6 * obs + 0.4 * speed;           // mesurée entre les deux dernières positions, adoucie par l'horaire
+  }
+  const now = Date.now(), shown = same ? urbTrkS(old, now) : null;
+  const trk = { P, s0: pr.s, ts, speed, corr: 0, corrAt: now };
+  if (shown != null){
+    const c = shown - urbTrkRaw(trk, now);
+    if (Math.abs(c) < 400){ trk.corr = c; trk.last = old.last; }        // petit écart : rattrapé en douceur (jamais en arrière)
+  }
+  mk._trk = trk;
+  if (shown == null || trk.corr === 0 || REDUCED_MOTION()) mk.setLatLng(urbPathAt(P, urbTrkS(trk, now)));   // gros écart ou nouvelle course : on le pose directement
+  return true;
+}
+const urbTrkRaw = (k, now) => Math.min(k.P.len, k.s0 + k.speed * Math.min(URB_MAX_AHEAD, Math.max(0, now - k.ts)) / 1000);
+function urbTrkS(k, now){
+  const g = Math.max(0, 1 - (now - k.corrAt) / URB_CORR);                // le rattrapage s'efface en URB_CORR ms
+  return Math.min(k.P.len, urbTrkRaw(k, now) + k.corr * g);
+}
+function urbMoveTick(){
+  if (document.hidden || view !== 'map' || REDUCED_MOTION()) return;
+  const b = map.getBounds().pad(0.2), now = Date.now();
+  urbMk.forEach(mk => {
+    const k = mk._trk; if (!k) return;
+    const ll = mk.getLatLng(); if (!b.contains(ll)) return;
+    const s = urbTrkS(k, now); if (k.last != null && s < k.last) return;  // jamais en arrière
+    k.last = s; mk.setLatLng(urbPathAt(k.P, s));
+  });
+}
+setInterval(urbMoveTick, 250);
 function urbDrawVeh(){
   const seen = new Set();
   Object.keys(urb.veh).forEach(id => {
@@ -6837,11 +6922,11 @@ function urbDrawVeh(){
         mk._v = v;
         if (mk._html !== html){ mk.setIcon(L.divIcon({ className: '', html, iconSize: [0, 0] })); mk._html = html; }
         if (mk._lbl !== lbl){ mk._lbl = lbl; mk.options.title = lbl; const el = mk.getElement(); if (el){ el.setAttribute('aria-label', lbl); el.title = lbl; } }
-        urbGlide(mk, [v.lat, v.lon]);
+        if (!urbTrack(mk, v)) urbGlide(mk, [v.lat, v.lon]);
         return;
       }
       mk = L.marker([v.lat, v.lon], { icon: L.divIcon({ className: '', html, iconSize: [0, 0] }), zIndexOffset: -400, keyboard: false, title: lbl, alt: lbl });
-      mk._v = v; mk._html = html; mk._lbl = lbl;
+      mk._v = v; mk._html = html; mk._lbl = lbl; urbTrack(mk, v);
       mk.on('add', () => { const el = mk.getElement(); if (el){ el.setAttribute('aria-label', mk._lbl); el.setAttribute('role', 'img'); } });
       mk.bindPopup(() => { const w = mk._v; return `<div class="pop-h">${badge(w.route)}<b>${esc(w.dest || 'Bus ' + w.net.name)}</b></div>
           <div class="urb-net"><span class="urb-dot" style="background:#${esc(w.net.color)}"></span>${esc(w.net.name)} · ${esc(w.net.zone)}</div>
@@ -6853,6 +6938,7 @@ function urbDrawVeh(){
     });
   });
   urbMk.forEach((mk, key) => { if (!seen.has(key)){ cancelAnimationFrame(mk._raf); urbVehLayer.removeLayer(mk); urbMk.delete(key); } });   // bus partis
+  urbMoveTick();
 }
 /** Toutes les 20 s, uniquement pour les réseaux visibles à l'écran (batterie). */
 function urbRtTick(){
