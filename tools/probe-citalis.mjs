@@ -34,6 +34,10 @@ for (const [k, u] of Object.entries(cands)){
     const hit = s => [...s.src].filter(x => s.dst.has(x)).length;
     console.log(k, 'OK', trips.length, 'courses · ex', trips.slice(0, 3).map(t => t.trip_id).join(' | '), '· ex arrêts', stops.slice(0, 3).map(s => s.stop_id).join(' | '));
     console.log('   correspondances : courses', hit({ src: rtTrips, dst: tid }) + '/' + rtTrips.size, '· arrêts', hit({ src: rtStops, dst: sid }) + '/' + rtStops.size, '· lignes', hit({ src: rtRoutes, dst: rid }) + '/' + rtRoutes.size);
+    const cal = z['calendar.txt'] ? csv(strFromU8(z['calendar.txt'])) : [], cd = z['calendar_dates.txt'] ? csv(strFromU8(z['calendar_dates.txt'])) : [];
+    const ds = [...cal.flatMap(c => [c.start_date, c.end_date]), ...cd.map(c => c.date)].filter(Boolean).sort();
+    console.log('   fichiers', Object.keys(z).join(','), '· calendrier', cal.length, 'lignes,', cd.length, 'dates · du', ds[0], 'au', ds[ds.length - 1], '· tracés', z['shapes.txt'] ? strFromU8(z['shapes.txt']).split('\n').length : 0);
+    console.log('   lignes', routes.map(x => x.route_short_name + ':' + x.route_color).join(' '));
     console.log('   colonnes trips', Object.keys(trips[0] || {}).join(','));
   } catch(e){ console.log(k, 'erreur', e.message); }
 }
