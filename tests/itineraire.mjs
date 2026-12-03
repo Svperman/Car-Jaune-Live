@@ -64,6 +64,15 @@ await t('vue simple : arrêt de bus de ville choisi dans Horaires', async () => 
   console.log('    ', JSON.stringify(r));
   return (r[1] > 0 && r[2] === 'Citalis') || JSON.stringify(r);
 });
+await t('vue simple : arrêt Car Jaune choisi → cars jaunes ET bus de ville du même endroit', async () => {
+  const r = await page.evaluate(`(async () => { const sv = pl.res; pl.res = null;
+    const g = stopGroups.find(x => x.name === 'Gare de St-Denis'); selectStop(g);
+    for (let i = 0; i < 40 && !(board.data && urbStopGroups && urb.nets.citalis); i++) await new Promise(r => setTimeout(r, 200));
+    const d = simpleData(); openSimple(); const html = document.getElementById('simpleBox').innerHTML; document.getElementById('simpleOv').hidden = true; pl.res = sv;
+    return [d && d.mix, d ? [...new Set(d.rows.map(x => x.net))] : null, /sv-list/.test(html)]; })()`);
+  console.log('    ', JSON.stringify(r));
+  return (r[0] && r[1].includes('Car Jaune') && r[1].includes('Citalis') && r[2]) || JSON.stringify(r);
+});
 await t('voir sur la carte : tracé + bouton pour revenir', async () => {
   await page.click('[data-plmap="0"]');
   await page.waitForTimeout(400);

@@ -775,18 +775,26 @@
   #followBar[hidden]{display:none}
   #followBar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sv-open{float:right;margin-top:4px}
-  #simpleOv{position:fixed;inset:0;z-index:100000;background:var(--fond);color:var(--texte);display:flex;align-items:center;justify-content:center;padding:24px}
+  #simpleOv{position:fixed;inset:0;z-index:100000;background:var(--fond);color:var(--texte);display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+  #simpleBox{max-height:100%}
   #simpleOv[hidden]{display:none}
   #simpleClose{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px}
   #simpleBox{text-align:center;max-width:520px;width:100%}
   .sv-from{font-size:18px;font-weight:700;margin-bottom:14px}
   .sv-line .badge{font-size:34px;padding:8px 18px;border-radius:12px}
   .sv-when{font-size:min(30vw,150px);font-weight:900;line-height:1.05;margin-top:10px}
+  .sv-when.q{font-size:min(17vw,90px);white-space:nowrap}
   .sv-when small{font-size:.32em;font-weight:700}
   .sv-time{font-size:20px;margin-top:4px}
   .sv-dl{display:inline-block;font-size:20px;font-weight:800;margin-top:14px;padding:6px 16px;border-radius:12px;background:var(--carte)}
   .sv-dl.late{background:#fde2e2;color:#b91c1c}.sv-dl.ok{background:#dcfce7;color:#166534}.sv-dl.early{background:#dbeafe;color:#1e40af}
   .sv-next{margin-top:22px;font-size:17px}
+  .sv-list{margin:22px auto 0;max-width:420px;text-align:left;background:var(--carte);border-radius:16px;padding:6px 14px}
+  .sv-lh{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--gris);font-weight:700;padding:6px 0}
+  .sv-li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--ligne)}
+  .sv-li .badge{min-width:44px;text-align:center;font-size:16px}
+  .sv-ld{flex:1;min-width:0;display:flex;flex-direction:column}.sv-ld b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sv-ld small{color:var(--gris);font-size:13px}
+  .sv-lt{font-size:20px;font-weight:800;white-space:nowrap}.sv-lt.live{color:#1E8A4C}
   .sv-net{display:block;font-size:15px;font-weight:700;color:var(--gris);margin-top:6px}
   .sv-walk{font-size:18px;margin-top:10px}
   .sv-empty{font-size:20px}
@@ -9246,8 +9254,12 @@ function simpleData(){
       .filter(r => r.eff > now - 30e3);
       if (rows.length) return { from: board.group.stop || board.group.name, to: '', rows }; }
   } else if (board.group && board.data){
-    const rows = alertRows().filter(r => r.eff > Date.now() - 30e3);
-    if (rows.length) return { from: board.group.name, to: '', rows };
+    // arrêt Car Jaune choisi : ses cars jaunes + les bus de ville qui partent du même endroit (arrêts à moins de 250 m)
+    const g = board.group;
+    const rows = alertRows().filter(r => r.eff > now - 30e3).map(r => Object.assign({ net: 'Car Jaune' }, r));
+    rows.push(...simpleUrbNear(g, now));
+    rows.sort((a, b) => a.eff - b.eff);
+    if (rows.length) return { from: g.name, to: '', rows, mix: true };
   }
   // 4) sinon : le prochain départ autour de toi (cars jaunes et bus de ville)
   try {
@@ -9258,6 +9270,30 @@ function simpleData(){
   } catch(e){}
   return null;
 }
+/** Bus de ville au départ des arrêts à moins de 250 m d'un arrêt (pour la Vue simple). */
+function simpleUrbNear(g, now){
+  if (!g || !isFinite(g.lat)) return [];
+  if (!urbStopGroups){ urbStopsLoad().then(() => renderSimple()).catch(() => {}); return []; }
+  const out = [];
+  urbStopGroups.forEach(u => {
+    if (distM(g.lat, g.lon, u.lat, u.lon) > 250) return;
+    const N = urb.nets[u.urb.net];
+    if (!N){ urbLoad(u.urb.net).then(() => renderSimple()).catch(() => {}); return; }
+    if (N.rt && (!urb.rtAt[N.id] || now - urb.rtAt[N.id] > 30e3) && !urb.rtBusy[N.id]) urbRtFetch(N.id).catch(() => { urb.rtAt[N.id] = now + 100000; });
+    urbDepartures(N, u.urb.idx, now, 4).forEach(r => out.push({ route: r.route, eff: r.eff, sched: r.sched, real: r.live && r.live.delay != null ? r.eff : null,
+      dest: r.dest, net: N.name, stop: norm(u.stop) === norm(g.name) ? '' : u.stop }));
+  });
+  return out.filter(r => r.eff > now - 30e3);
+}
+function simpleNextList(rows){
+  if (!rows.length) return '';
+  const now = Date.now();
+  return `<div class="sv-list"><div class="sv-lh">Ensuite</div>` + rows.map(x => {
+    const m = Math.round((x.eff - now) / 60000);
+    return `<div class="sv-li">${badge(x.route)}<span class="sv-ld"><b>${esc(x.dest || '')}</b><small>${esc(x.net || '')}${x.stop ? ' · arrêt ' + esc(x.stop) : ''}</small></span>
+      <span class="sv-lt${x.real != null ? ' live' : ''}">${m <= 0 ? 'à quai' : m < 60 ? m + ' min' : midnightMs(x.eff) === midnightMs(now) ? fmtHM(x.eff) : fmtDayHM(x.eff)}</span></div>`;
+  }).join('') + `</div>`;
+}
 function renderSimple(){
   const ov = $('#simpleOv'); if (!ov || ov.hidden) return;
   const d = simpleData(), box = $('#simpleBox');
@@ -9266,12 +9302,12 @@ function renderSimple(){
   const dl = r.real != null ? Math.round((r.real - r.sched) / 60000) : null;
   box.innerHTML = `<div class="sv-from">${esc(d.from)}${d.to ? ' → ' + esc(d.to) : ''}</div>
     <div class="sv-line">${badge(r.route)}${r.net ? `<small class="sv-net">${esc(r.net)}</small>` : ''}</div>
-    <div class="sv-when">${m <= 0 ? 'À quai' : m < 60 ? m + '<small> min</small>' : fmtHM(r.eff)}</div>
-    <div class="sv-time">départ ${fmtHM(r.eff)}${r.dest ? ' · vers ' + esc(r.dest) : ''}</div>
+    <div class="sv-when${m <= 0 ? ' q' : ''}">${m <= 0 ? 'À quai' : m < 60 ? m + '<small> min</small>' : fmtHM(r.eff)}</div>
+    <div class="sv-time">départ ${fmtHM(r.eff)}${r.dest ? ' · vers ' + esc(r.dest) : ''}${d.mix && r.stop ? ' · arrêt ' + esc(r.stop) : ''}</div>
     ${r.walk && (d.plan || d.near) ? `<div class="sv-walk">🚶 ${r.walk} min à pied jusqu’à <b>${esc(r.stop)}</b>${d.plan ? ` · pars à <b>${fmtHM(r.leave)}</b>` : ''}</div>` : ''}
     ${d.plan ? `<div class="sv-time">arrivée vers ${fmtHM(r.arr)}</div>` : ''}
     <div class="sv-dl ${dl == null ? '' : dl >= 2 ? 'late' : dl <= -2 ? 'early' : 'ok'}">${dl == null ? 'horaire prévu' : dl >= 2 ? dl + ' min de retard' : dl <= -2 ? -dl + ' min d’avance' : 'à l’heure'}</div>
-    ${n ? `<div class="sv-next">Suivant : ${badge(n.route)} ${midnightMs(n.eff) === midnightMs(Date.now()) ? fmtHM(n.eff) : fmtDayHM(n.eff)}</div>` : ''}`;
+    ${d.mix ? simpleNextList(d.rows.slice(1, 6)) : n ? `<div class="sv-next">Suivant : ${badge(n.route)} ${midnightMs(n.eff) === midnightMs(Date.now()) ? fmtHM(n.eff) : fmtDayHM(n.eff)}</div>` : ''}`;
 }
 function openSimple(){ $('#simpleOv').hidden = false; try { if (tripReady() && !tripBoard.data) loadTripBoard(); } catch(e){} renderSimple(); }
 document.addEventListener('click', e => {
