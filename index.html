@@ -1061,6 +1061,50 @@
   .leaflet-relief-pane{mix-blend-mode:multiply}
   html.dark .leaflet-relief-pane{mix-blend-mode:normal;filter:invert(1);opacity:.32}
   /* ---------- Menu (façon Transit) : grosses tuiles sur fond jaune ---------- */
+  /* 🧭 Itinéraire « Où vas-tu ? » */
+  #planOv{position:fixed;inset:0;z-index:3000;background:var(--fond);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(12px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom))}
+  #planOv[hidden]{display:none}
+  .pl-in{max-width:720px;margin:0 auto;position:relative}
+  .pl-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .pl-top h2{margin:0;font-size:24px;font-weight:800;color:var(--titre)}
+  .pl-x{width:42px;height:42px;border-radius:21px;border:0;background:var(--carte);font-size:20px;font-weight:800;cursor:pointer;color:var(--texte);box-shadow:var(--ombre)}
+  .pl-form{display:flex;align-items:center;gap:8px;background:var(--carte);border-radius:18px;padding:10px;box-shadow:var(--ombre)}
+  .pl-dots{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 2px}
+  .pl-dots i{width:11px;height:11px;border-radius:50%;background:#1E8A4C;display:block}
+  .pl-dots i.b{background:#D6312B;border-radius:2px}
+  .pl-dots s{width:2px;height:26px;background:repeating-linear-gradient(var(--gris) 0 3px,transparent 3px 6px);display:block}
+  .pl-ins{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .pl-ins input{width:100%;font-size:16px}
+  .pl-when{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 2px}
+  .pl-when label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+  .pl-when input{font:inherit;padding:5px 8px;border-radius:9px;border:1px solid var(--ligne);background:var(--carte);color:var(--texte)}
+  .pl-sug{position:absolute;left:0;right:0;z-index:30;list-style:none;margin:0;padding:4px 0;background:var(--carte);border:1px solid var(--ligne);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-height:60vh;overflow:auto}
+  .pl-sug.pl-rec{position:static;box-shadow:none}
+  .pl-sug li{display:grid;grid-template-columns:28px 1fr;column-gap:6px;padding:10px 12px;cursor:pointer;font-size:15px;align-items:center}
+  .pl-sug li small{grid-column:2;color:var(--gris);font-size:12px}
+  .pl-sug li:hover{background:var(--fond)}
+  .pl-h3{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--gris);margin:14px 4px 6px}
+  .pl-hint{margin:16px 4px}
+  .pl-walk{background:var(--carte);border-radius:14px;padding:10px 14px;margin:8px 0;font-size:15px}
+  .pl-opt{background:var(--carte);border-radius:16px;margin:10px 0;box-shadow:var(--ombre);overflow:hidden;border:2px solid transparent}
+  .pl-opt.on{border-color:var(--jaune)}
+  .pl-ob{display:block;width:100%;border:0;background:none;text-align:left;font:inherit;color:inherit;padding:12px 14px;cursor:pointer}
+  .pl-oh{display:flex;justify-content:space-between;align-items:baseline;font-size:18px}
+  .pl-oh span{font-weight:700;color:var(--titre)}
+  .pl-chips{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:7px 0 5px}
+  .pl-w{font-size:13px;color:var(--gris);font-weight:600}
+  .pl-sep{color:var(--gris);font-size:13px}
+  .pl-os{font-size:13px;color:var(--gris)}
+  .pl-now{color:#C0392B}
+  .pl-live{color:#1E8A4C;font-weight:700}
+  .pl-steps{list-style:none;margin:0;padding:4px 14px 8px 14px;display:flex;flex-direction:column;gap:2px}
+  .pl-steps li{padding:7px 0 7px 14px;border-left:4px dotted var(--ligne);font-size:14px;line-height:1.4}
+  .pl-steps li.pl-sr{border-left:5px solid var(--lc)}
+  .pl-st{margin-top:3px}
+  .pl-sm{font-size:12px;color:var(--gris);margin:2px 0}
+  .pl-opt .d2d-acts{padding:0 14px 12px}
+  .pl-ctl{display:flex;gap:4px}
+  .pl-ctl button{border:0;border-radius:18px;background:var(--carte);color:var(--texte);font:inherit;font-weight:700;padding:8px 12px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
   #menuOv{position:fixed;inset:0;z-index:3000;background:var(--jaune);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom))}
   #menuOv[hidden]{display:none}
   html.dark #menuOv{background:#2A2410}
@@ -1575,6 +1619,7 @@
   <div class="sf-btns"><button class="btn" id="safeOk">👍 Oui, tout va bien</button><button class="btn ghost" id="safeHelp">📱 Prévenir mes proches</button></div></div></div>
 <button id="followBar" hidden aria-label="Centrer la carte sur ton proche"></button>
 <div id="menuOv" hidden role="dialog" aria-modal="true" aria-label="Menu"><div class="mn-in" id="menuBox"></div></div>
+<div id="planOv" hidden role="dialog" aria-modal="true" aria-label="Itinéraire"><div class="pl-in" id="planBox"></div></div>
 <div id="simpleOv" hidden role="dialog" aria-modal="true" aria-label="Vue simple : mon prochain car"><button class="round" id="simpleClose" aria-label="Fermer la vue simple">✕</button><div id="simpleBox"></div></div>
 <button id="vigiBar" hidden aria-label="Vigilance météo : voir le détail"></button>
 <div id="busAsk" hidden role="status" aria-live="polite"></div>
@@ -2446,7 +2491,7 @@ const VIEW_NAMES = { map:'Carte en direct', trip:'Mon trajet', board:"Horaires �
 /* ---------- bouton « retour » d'Android (et retour du navigateur) ----------
    Ferme la fenêtre ouverte (réglages, signalement, prochain car, cloche…) ou revient à la carte,
    au lieu de quitter l'appli. */
-const BACK_OV = ['settingsModal', 'ficheModal', 'repSheet', 'nextSheet', 'bellMenu', 'smsSheet', 'geoSheet', 'msgSheet', 'descAlarm', 'signOv', 'safeOv', 'simpleOv', 'menuOv'];
+const BACK_OV = ['settingsModal', 'ficheModal', 'repSheet', 'nextSheet', 'bellMenu', 'smsSheet', 'geoSheet', 'msgSheet', 'descAlarm', 'signOv', 'safeOv', 'simpleOv', 'menuOv', 'planOv'];
 let backSkip = 0;
 const BACK_ON = !IN_GAS || !!window.__testBack;    // (Apps Script : la page est dans un cadre, on ne touche pas à l'historique)
 const backOpen = () => BACK_OV.filter(id => { const e = document.getElementById(id); return e && !e.hidden; });
@@ -3148,7 +3193,7 @@ function journeyRows(from, to){
       const eff = rdep != null ? rdep : dep;
       if (eff < now - 60e3) return;
       pool.push({ eff, sched: dep, real: rdep, arr, rarr, approx, route: S.routes[ti[0]] || { s:'?', c:'F6BE00', t:'222222' },
-                  dest: to.name, veh: same ? vehByTrip[tid] : estVeh, used: false });
+                  dest: to.name, veh: same ? vehByTrip[tid] : estVeh, used: false, tid });
     });
   });
   // fiches carjaune.re : colonnes qui desservent A puis B
@@ -7277,6 +7322,7 @@ function renderMenu(){
     <div class="mn-grid">
       <button class="mn-t" data-mn="board">${mnIc('b', MN_C.orange, '🕒')}${mnIc('a', MN_C.jaune, '🚌')}<b>${tr('Cars jaunes')}</b></button>
       <button class="mn-t" data-mn="fiches">${mnIc('b', MN_C.rouge, '🚏')}${mnIc('a', MN_C.bleu, '🚍')}<b>${tr('Bus de ville')}</b></button>
+      <button class="mn-t" data-mn="itin">${mnIc('c', MN_C.rouge, '🏁')}${mnIc('a', MN_C.bleu, '🗺️')}<b>${tr('Itinéraire')}</b></button>
       <button class="mn-t" data-mn="trip">${mnIc('c', MN_C.ciel, '📍')}${mnIc('a', MN_C.vert, '🧭')}<b>${tr('Mon trajet')}</b></button>
       <button class="mn-t" data-mn="avion">${mnIc('b', MN_C.ciel, '🛫')}${mnIc('a', MN_C.bleu, '✈️')}<b>${tr('Avions')}</b></button>
       <button class="mn-t" data-mn="trafic">${mnIc('c', MN_C.orange, '📰')}${mnIc('a', MN_C.gris, '🚦')}<b>${tr('Infos trafic')}</b></button>
@@ -7296,12 +7342,13 @@ $('#menuOv').addEventListener('click', e => {
   const k = b.dataset.mn;
   // l'étape « retour » du menu devient celle de ce qu'on ouvre (sinon « retour » se décale et finit par quitter l'appli)
   const tag = ['board', 'fiches', 'trip', 'avion', 'trafic', 'bilan', 'lignes', 'arrets', 'trajets'].includes(k) ? 'view'
-    : k === 'simple' ? 'simpleOv' : k === 'reglages' ? 'settingsModal' : '';
+    : k === 'simple' ? 'simpleOv' : k === 'reglages' ? 'settingsModal' : k === 'itin' ? 'planOv' : '';
   if (tag && BACK_ON && history.state && history.state.cj === 'menuOv') try { history.replaceState({ cj: tag }, ''); } catch(err){}
   closeMenu();
   if (k === 'close') return;
   if (k === 'simple') return openSimple();
   if (k === 'papang') return goPapang();
+  if (k === 'itin') return openPlan();
   if (k === 'reglages') return openSettings();
   if (k === 'bilan'){ setView('trip'); setTimeout(() => { const d = $('#bilanCard'); if (d){ d.open = true; try { renderBilan(); } catch(err){} d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, 150); return; }
   if (k === 'lignes') return setView('fiches');
@@ -7452,7 +7499,7 @@ function renderLine(fit){
 }
 // les lignes « en direct » se mettent à jour toutes les 20 s
 setInterval(() => { if (!$('#nearSheet').hidden && !document.hidden && ns.tab === 'lignes'){ if (ns.line){ const el = document.querySelector('.ln-sub'); if (el){ const n = lineLive(ns.line.key); el.classList.toggle('off', !n); el.innerHTML = n ? NS_LIVE + ' ' + n + ' ' + (n > 1 ? tr('véhicules en temps réel') : tr('véhicule en temps réel')) : tr('Aucun véhicule en temps réel pour le moment'); } } } }, 20000);
-$('#nsSearch').addEventListener('click', () => { setView('trip'); setTimeout(() => { const b = $('#tripB'); if (b){ b.focus(); b.select && b.select(); } }, 120); });
+$('#nsSearch').addEventListener('click', () => openPlan());   // « Où vas-tu ? » : itinéraire bus de ville + car jaune
 $('#nsMe').addEventListener('click', () => {
   if (!meShown){ setMeShown(true); }
   else if (myPos) map.flyTo([myPos.lat, myPos.lon], Math.max(map.getZoom(), 16), { duration: .7 });
@@ -9296,6 +9343,344 @@ function setTripPair(a, b){
   tripBoard = { key:'', data:null, loading:false }; transfer = { key:'', loading:false, done:false, hubs:[] };
   savePrefs(); renderTrip(); renderTripFavs();
 }
+
+/* ====================== 🧭 Itinéraire « Où vas-tu ? » : de ta position à ta destination, en bus de ville ET en car jaune ======================
+   Demande du 03/12 : l'utilisateur met d'où il part (sa position par défaut) et où il va ; l'appli cherche les bus et cars jaunes qui l'y emmènent.
+   Combinaisons cherchées (marche comprise, au plus une correspondance) :
+     • bus de ville direct, ou bus + bus (même réseau)      • car jaune direct
+     • bus de ville puis car jaune                           • car jaune puis bus de ville
+   Horaires : fichiers des réseaux urbains (sur le téléphone) + horaires Car Jaune (serveur) ; retards en direct quand le bus/car émet. */
+const PL_WALK = 900, PL_WALK_CJ = 1500, PL_XFER = 350, PL_XMIN = 2, PL_CJ_XMIN = 4;
+let pl = { from: null, to: null, at: null, res: null, open: 0, tok: 0, busy: false, which: 'to' };
+const plRT = (N, ri) => { const r = N.R[ri]; return { s: r.s, c: r.c || '777777', t: r.t || 'FFFFFF', l: r.l } };
+function plNear(N, lat, lon, max, n = 12){
+  const g = plGrid(N), out = [], cx = Math.floor(lat / .004), cy = Math.floor(lon / .004), r = Math.ceil(max / 400);
+  for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) (g.get((cx + i) + ',' + (cy + j)) || []).forEach(k => {
+    const s = N.stops[k], d = distM(lat, lon, s[1], s[2]); if (d <= max) out.push({ i: k, d });
+  });
+  return out.sort((a, b) => a.d - b.d).slice(0, n);
+}
+function plGrid(N){
+  if (N.plGrid) return N.plGrid;
+  const g = new Map(); N.stops.forEach((s, k) => { const key = Math.floor(s[1] / .004) + ',' + Math.floor(s[2] / .004); (g.get(key) || g.set(key, []).get(key)).push(k); });
+  return N.plGrid = g;
+}
+/** Une montée dans un bus de ville. starts : arrêt → { t (prêt à monter, ms), w (min de marche) }.
+    Renvoie, pour chaque arrêt atteint, la course qui y arrive le plus tôt. */
+function plScan(N, starts, now, horizon){
+  const best = new Map(), day = midnightMs(now);
+  const live = urb.veh[N.id] && urb.rtAt[N.id] && now - urb.rtAt[N.id] < 180000 ? urb.veh[N.id] : null;
+  [day - 864e5, day].forEach(d => urbDayTrips(N, d).forEach(([ti, s, e]) => {
+    if (d + e * 60000 < now || d + s * 60000 > horizon) return;
+    const t = N.trips[ti], pat = N.pats[t[3]], tp = N.tps[t[4]];
+    const lv = live && N.tripIds ? live.byTrip[N.tripIds[ti]] : null;
+    const dl = lv && lv.delay != null && Math.abs(lv.delay) < 3600 ? lv.delay * 1000 : 0;
+    let k0 = -1;
+    for (let k = 0; k < pat.length; k++){
+      const at = d + (t[5] + tp[k]) * 60000 + dl, st = starts.get(pat[k]);
+      if (st && at >= st.t && k < pat.length - 1 && (k0 < 0 || st.w < starts.get(pat[k0]).w)){ k0 = k; continue; }   // monter ici (ou plus loin si moins de marche)
+      if (k0 < 0) continue;
+      const cur = best.get(pat[k]);
+      if (!cur || at < cur.t) best.set(pat[k], { t: at, ti, d, k0, k1: k, dl, live: !!lv, dep: d + (t[5] + tp[k0]) * 60000 + dl });
+    }
+  }));
+  return best;
+}
+function plUrbLeg(N, e){
+  const t = N.trips[e.ti], pat = N.pats[t[3]];
+  return { m: 'bus', net: N.name, N, ti: e.ti, k0: e.k0, k1: e.k1, route: plRT(N, t[0]), head: N.heads[t[1]] || N.stops[pat[pat.length - 1]][0],
+    from: N.stops[pat[e.k0]][0], to: N.stops[pat[e.k1]][0], dep: e.dep, arr: e.t, live: e.live, late: e.dl, n: e.k1 - e.k0,
+    a: [N.stops[pat[e.k0]][1], N.stops[pat[e.k0]][2]], b: [N.stops[pat[e.k1]][1], N.stops[pat[e.k1]][2]] };
+}
+function plCjLeg(a, b, r){
+  return { m: 'cj', net: 'Car Jaune', route: r.route, head: r.route.l || b.name, from: a.name, to: b.name, dep: r.eff, arr: probArr(r), sched: r.sched,
+    live: r.real != null, late: r.real != null ? r.real - r.sched : 0, tid: r.tid, ga: a, gb: b, a: [a.lat, a.lon], b: [b.lat, b.lon] };
+}
+const plWalkLeg = (d, to, a, b) => ({ m: 'walk', d, min: walkMin(d), to, a, b });
+function plMake(O, D, rides, w1, w2){
+  const legs = [], first = rides[0], last = rides[rides.length - 1];
+  if (w1 > 30) legs.push(plWalkLeg(w1, first.from, [O.lat, O.lon], first.a));
+  rides.forEach((r, i) => {
+    if (i){ const p = rides[i - 1], d = distM(p.b[0], p.b[1], r.a[0], r.a[1]); legs.push(Object.assign(plWalkLeg(d, r.from, p.b, r.a), { xfer: true })); }
+    legs.push(r);
+  });
+  if (w2 > 30) legs.push(plWalkLeg(w2, null, last.b, [D.lat, D.lon]));
+  const leave = first.dep - (w1 > 30 ? walkMin(w1) * 60000 : 0), arr = last.arr + (w2 > 30 ? walkMin(w2) * 60000 : 0);
+  return { legs, leave, arr, x: rides.length - 1, walk: legs.filter(l => l.m === 'walk').reduce((s, l) => s + l.min, 0), live: rides.some(r => r.live) };
+}
+async function plBoards(groups){
+  tripBoard.data = tripBoard.data || {};
+  const ids = [...new Set(groups.flatMap(g => g.ids))].filter(id => !(id in tripBoard.data));
+  for (let i = 0; i < ids.length; i += 60){
+    try { Object.assign(tripBoard.data, JSON.parse(await call('getStopBoard', ids.slice(i, i + 60)))); } catch(e){}
+    ids.slice(i, i + 60).forEach(id => { if (!(id in tripBoard.data)) tripBoard.data[id] = []; });
+  }
+}
+const plCjNear = (lat, lon, max, n) => stopGroups.filter(g => isFinite(g.lat)).map(g => ({ g, d: distM(lat, lon, g.lat, g.lon) })).filter(x => x.d <= max).sort((a, b) => a.d - b.d).slice(0, n);
+const plInBB = (bb, p, pad = .02) => p.lat >= bb[0] - pad && p.lat <= bb[2] + pad && p.lon >= bb[1] - pad && p.lon <= bb[3] + pad;
+
+async function plSearch(O, D, now){
+  const horizon = now + 4 * 3600e3, opts = [], OD = distM(O.lat, O.lon, D.lat, D.lon);
+  const idx = await urbIndex();
+  const Ns = (await Promise.all(((idx && idx.nets) || []).filter(n => plInBB(n.bbox, O) || plInBB(n.bbox, D)).map(n => urbLoad(n.id).then(N => { if (N) N.bbox = n.bbox; return N; })))).filter(Boolean);
+  const reach = [];                                       // pour les correspondances avec les cars jaunes
+  // ---- 1) bus de ville : direct, ou avec une correspondance sur le même réseau
+  Ns.forEach(N => {
+    const so = plInBB(N.bbox, O) ? plNear(N, O.lat, O.lon, PL_WALK) : [];
+    const sd = plNear(N, D.lat, D.lon, PL_WALK);
+    let b1 = null;
+    if (so.length){
+      const st = new Map(so.map(x => [x.i, { t: now + walkMin(x.d) * 60000, w: walkMin(x.d), d: x.d }]));
+      b1 = plScan(N, st, now, horizon);
+      reach.push({ N, b1, st });
+      if (sd.length){
+        sd.forEach(x => { const e = b1.get(x.i); if (e){ const pat = N.pats[N.trips[e.ti][3]]; opts.push(plMake(O, D, [plUrbLeg(N, e)], st.get(pat[e.k0]).d, x.d)); } });
+        const st2 = new Map();
+        b1.forEach((e, i) => { if (st.has(i)) return;
+          plNear(N, N.stops[i][1], N.stops[i][2], PL_XFER, 8).forEach(x => {
+            const t = e.t + (walkMin(x.d) + PL_XMIN) * 60000, c = st2.get(x.i);
+            if (!c || t < c.t) st2.set(x.i, { t, w: 0, d: x.d, prev: e });
+          });
+        });
+        const b2 = plScan(N, st2, now, horizon);
+        sd.forEach(x => { const e = b2.get(x.i); if (!e) return;
+          const pat = N.pats[N.trips[e.ti][3]], p = st2.get(pat[e.k0]).prev;
+          if (N.trips[p.ti][0] === N.trips[e.ti][0]) return;           // même ligne deux fois : inutile
+          const p0 = N.pats[N.trips[p.ti][3]];
+          opts.push(plMake(O, D, [plUrbLeg(N, p), plUrbLeg(N, e)], st.get(p0[p.k0]).d, x.d));
+        });
+      }
+    }
+  });
+  // ---- 2) cars jaunes : direct, et combinés avec un bus de ville
+  if (stopGroups.length){
+    const Og = plCjNear(O.lat, O.lon, PL_WALK_CJ, 3), Dg = plCjNear(D.lat, D.lon, PL_WALK_CJ, 3);
+    // montée en car jaune après un bus de ville : arrêts Car Jaune près d'arrêts atteints, en se rapprochant de la destination
+    const X = [];
+    if (Dg.length) reach.forEach(({ N, b1 }) => stopGroups.forEach(g => {
+      if (!isFinite(g.lat) || !plInBB(N.bbox, g, 0)) return;
+      const dd = distM(g.lat, g.lon, D.lat, D.lon); if (dd > OD * .85 || dd < PL_WALK_CJ) return;
+      let ready = Infinity, via = null;
+      plNear(N, g.lat, g.lon, PL_XFER, 6).forEach(x => { const e = b1.get(x.i); if (e){ const t = e.t + (walkMin(x.d) + PL_CJ_XMIN) * 60000; if (t < ready){ ready = t; via = e; } } });
+      if (via) X.push({ g, N, e: via, ready, dd });
+    }));
+    X.sort((a, b) => a.dd - b.dd); const Xs = X.slice(0, 10);
+    // descente du car jaune avant un bus de ville : arrêts Car Jaune près d'arrêts d'où un bus va vers la destination
+    const Y = [];
+    if (Og.length) Ns.forEach(N => {
+      const sd = plNear(N, D.lat, D.lon, PL_WALK); if (!sd.length) return;
+      const near = new Set(sd.map(x => x.i)), up = new Set();
+      N.pats.forEach(p => { let last = -1; p.forEach((s, k) => { if (near.has(s)) last = k; }); for (let k = 0; k < last; k++) up.add(p[k]); });
+      stopGroups.forEach(g => {
+        if (!isFinite(g.lat) || !plInBB(N.bbox, g, 0)) return;
+        const dd = distM(g.lat, g.lon, D.lat, D.lon), dO = distM(g.lat, g.lon, O.lat, O.lon); if (dd > OD * .8 || dO < PL_WALK_CJ) return;
+        const us = plNear(N, g.lat, g.lon, PL_XFER, 6).filter(x => up.has(x.i));
+        if (us.length) Y.push({ g, N, us, sd, dd });
+      });
+    });
+    Y.sort((a, b) => a.dd - b.dd); const Ys = Y.slice(0, 10);
+    await plBoards([...Og, ...Dg].map(x => x.g).concat(Xs.map(x => x.g), Ys.map(y => y.g)));
+    const cjRides = (a, b, after) => journeyRows(a, b).filter(r => !r.ghost && r.eff >= after && r.eff <= horizon).slice(0, 3);
+    Og.forEach(a => Dg.forEach(b => { if (a.g === b.g) return;
+      cjRides(a.g, b.g, now + walkMin(a.d) * 60000).forEach(r => opts.push(plMake(O, D, [plCjLeg(a.g, b.g, r)], a.d, b.d)));
+    }));
+    Xs.forEach(x => Dg.forEach(b => { if (x.g === b.g) return;
+      const pat = x.N.pats[x.N.trips[x.e.ti][3]], st = reach.find(r => r.N === x.N).st;
+      cjRides(x.g, b.g, x.ready).slice(0, 1).forEach(r => opts.push(plMake(O, D, [plUrbLeg(x.N, x.e), plCjLeg(x.g, b.g, r)], st.get(pat[x.e.k0]).d, b.d)));
+    }));
+    Ys.forEach(y => Og.forEach(a => { if (a.g === y.g) return;
+      cjRides(a.g, y.g, now + walkMin(a.d) * 60000).slice(0, 2).forEach(r => {
+        const cj = plCjLeg(a.g, y.g, r), at = cj.arr + PL_CJ_XMIN * 60000;
+        const st = new Map(y.us.map(u => [u.i, { t: at + walkMin(u.d) * 60000, w: walkMin(u.d), d: u.d }]));
+        const b = plScan(y.N, st, now, horizon);
+        let best = null; y.sd.forEach(s => { const e = b.get(s.i); if (e && (!best || e.t + walkMin(s.d) * 60000 < best.t)) best = { e, s, t: e.t + walkMin(s.d) * 60000 }; });
+        if (best) opts.push(plMake(O, D, [cj, plUrbLeg(y.N, best.e)], a.d, best.s.d));
+      });
+    }));
+  }
+  // ---- tri : arrivée la plus tôt ; on écarte les trajets nettement moins bons (même départ ou plus tôt, arrivée plus tard, plus de changements)
+  const sig = o => o.legs.filter(l => l.m !== 'walk').map(l => l.route.s + '@' + Math.round(l.dep / 60000)).join('>');
+  const uniq = new Map(); opts.forEach(o => { const k = sig(o), c = uniq.get(k); if (!c || o.arr < c.arr || (o.arr === c.arr && o.walk < c.walk)) uniq.set(k, o); });
+  let list = [...uniq.values()];
+  list = list.filter(a => !list.some(b => b !== a && b.leave >= a.leave && b.arr <= a.arr && b.x <= a.x && b.walk <= a.walk + 2 && (b.leave > a.leave || b.arr < a.arr || b.x < a.x || b.walk < a.walk)));
+  list.sort((a, b) => a.arr - b.arr || a.x - b.x || a.walk - b.walk);
+  if (list.length) list = list.filter(o => o.arr <= list[0].arr + 90 * 60000);
+  return { list: list.slice(0, 8), walkOnly: OD < 3000 ? walkMin(OD) : null, near: { urb: reach.length > 0, cj: stopGroups.length > 0 } };
+}
+
+/* ---------- écran ---------- */
+function openPlan(focus){
+  if (!pl.from && myPos && isFinite(myPos.lat)) pl.from = { label: '📍 Ma position', lat: myPos.lat, lon: myPos.lon, me: true };
+  if (!pl.from) plLocate();
+  $('#planOv').hidden = false; renderPlan();
+  const inp = $(focus === 'from' ? '#plFrom' : '#plTo'); if (inp && (focus || !pl.to)) setTimeout(() => { inp.focus(); inp.select && inp.select(); }, 80);
+  if (pl.from && pl.to) plRun();
+}
+function closePlan(){ $('#planOv').hidden = true; }
+function plLocate(){
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(p => {
+    myPos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }; myFixAt = Date.now();
+    if (!pl.from || pl.from.me){ pl.from = { label: '📍 Ma position', lat: myPos.lat, lon: myPos.lon, me: true }; const i = $('#plFrom'); if (i) i.value = pl.from.label; if (pl.to) plRun(); }
+  }, () => { if (!pl.from){ const i = $('#plFrom'); if (i) i.placeholder = 'Position introuvable : tape ton point de départ'; } }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+}
+const plRecent = () => lsArr('cj_pl_recent').filter(x => x && isFinite(x.lat) && isFinite(x.lon) && x.label);
+function plRemember(p){ if (!p || p.me) return; try { localStorage.setItem('cj_pl_recent', JSON.stringify([p].concat(plRecent().filter(x => x.label !== p.label)).slice(0, 6))); } catch(e){} }
+function renderPlan(){
+  const t = pl.at ? fmtHM(pl.at) : '';
+  $('#planBox').innerHTML = `<div class="pl-top"><button class="pl-x" data-pl="close" aria-label="Fermer">←</button><h2>Itinéraire</h2></div>
+    <div class="pl-form">
+      <div class="pl-dots" aria-hidden="true"><i></i><s></s><i class="b"></i></div>
+      <div class="pl-ins"><input id="plFrom" class="set-in" autocomplete="off" placeholder="D’où pars-tu ?" aria-label="Départ" value="${esc(pl.from ? pl.from.label : '')}">
+        <input id="plTo" class="set-in" autocomplete="off" placeholder="Où vas-tu ? adresse, arrêt, lieu…" aria-label="Arrivée" value="${esc(pl.to ? pl.to.label : '')}"></div>
+      <button class="round" data-pl="swap" aria-label="Inverser départ et arrivée">⇅</button>
+    </div>
+    <div class="pl-when"><button class="btn small ${pl.from && pl.from.me ? '' : 'ghost'}" data-pl="me">📍 Ma position</button>
+      <label>🕒 Départ <input type="time" id="plAt" value="${t}" aria-label="Heure de départ (vide = maintenant)"></label>${pl.at ? '<button class="btn small ghost" data-pl="now">Maintenant</button>' : '<small class="muted">maintenant</small>'}</div>
+    <ul id="plSug" class="pl-sug" hidden></ul><div id="plRes"></div>`;
+  plShowRes();
+}
+function plShowRes(){
+  const el = $('#plRes'); if (!el) return;
+  if (!pl.from || !pl.to){
+    const rec = plRecent();
+    el.innerHTML = rec.length ? `<h3 class="pl-h3">Récemment</h3><ul class="pl-sug pl-rec">${rec.map((r, i) => `<li data-plrec="${i}"><span>🕘</span><b>${esc(r.label)}</b></li>`).join('')}</ul>`
+      : `<p class="muted pl-hint">Choisis ta destination : l’appli cherche les bus de ville et les cars jaunes qui t’y emmènent, marche comprise.</p>`;
+    return;
+  }
+  if (pl.busy){ el.innerHTML = '<p class="muted pl-hint">🔎 Je cherche les bus et les cars jaunes…</p>'; return; }
+  const R = pl.res; if (!R) return;
+  const now = Date.now();
+  let h = R.walkOnly != null && R.walkOnly <= 35 ? `<div class="pl-walk">🚶 À pied : <b>${R.walkOnly} min</b> environ</div>` : '';
+  if (!R.list.length){
+    el.innerHTML = h + `<p class="av-no">😕 Aucun bus ni car jaune trouvé pour ce trajet dans les 4 prochaines heures${!R.near.urb ? ' (aucun arrêt de bus de ville près de ton départ)' : ''}. Essaie un autre point de départ, ou plus tard.</p>`; return;
+  }
+  h += R.list.map((o, i) => {
+    const chips = o.legs.map(l => l.m === 'walk' ? (l.min >= 2 || !l.xfer ? `<span class="pl-w">🚶${l.min}</span>` : '') : badge(l.route)).filter(Boolean).join('<span class="pl-sep">›</span>');
+    const inMin = Math.round((o.leave - now) / 60000);
+    const dur = Math.round((o.arr - o.leave) / 60000);
+    const lateL = o.legs.find(l => l.m !== 'walk' && l.live);
+    return `<div class="pl-opt${pl.open === i ? ' on' : ''}"><button class="pl-ob" data-plo="${i}">
+        <div class="pl-oh"><b>${fmtHM(o.leave)} → ${fmtHM(o.arr)}</b><span>${dur >= 60 ? Math.floor(dur / 60) + ' h ' + String(dur % 60).padStart(2, '0') : dur + ' min'}</span></div>
+        <div class="pl-chips">${chips}</div>
+        <div class="pl-os">${pl.at && inMin > 90 ? `Pars à <b>${fmtHM(o.leave)}</b>` : inMin <= 0 ? '<b class="pl-now">Pars maintenant</b>' : `Pars dans <b>${inMin} min</b>`}${o.x ? ` · ${o.x} correspondance` : ' · direct'}${lateL ? ` · <span class="pl-live">● en direct${Math.abs(lateL.late) >= 120e3 ? (lateL.late > 0 ? ` +${Math.round(lateL.late / 60000)} min` : ` ${Math.round(lateL.late / 60000)} min`) : ''}</span>` : ''}</div>
+      </button>${pl.open === i ? plDetail(o, i) : ''}</div>`;
+  }).join('');
+  el.innerHTML = h + `<p class="src-note">Bus de ville : horaires des réseaux (Citalis, Kar’Ouest, Alternéo, Car’Sud, Estival) · cars jaunes : horaires officiels · retards en direct quand le véhicule émet · temps à pied estimés.</p>`;
+}
+function plDetail(o, i){
+  const st = o.legs.map(l => {
+    if (l.m === 'walk') return `<li class="pl-sw">🚶 <b>${l.min} min</b> à pied (${fmtDist(l.d)})${l.to ? ` jusqu’à <b>${esc(l.to)}</b>` : ' jusqu’à ta destination'}${l.xfer ? ' · correspondance' : ''}</li>`;
+    return `<li class="pl-sr" style="--lc:#${esc(l.route.c)}">${badge(l.route)} <b>${esc(l.m === 'cj' ? 'Car Jaune' : l.net)}</b> direction ${esc(l.head)}
+      <div class="pl-st"><b>${fmtHM(l.dep)}</b> ${esc(l.from)}${l.live ? ' <span class="pl-live">● en direct</span>' : ''}</div>
+      <div class="pl-sm">${l.n ? l.n + ' arrêt' + (l.n > 1 ? 's' : '') + ' · ' : ''}${Math.round((l.arr - l.dep) / 60000)} min</div>
+      <div class="pl-st"><b>${fmtHM(l.arr)}</b> ${esc(l.to)}</div></li>`;
+  }).join('');
+  return `<ol class="pl-steps">${st}<li class="pl-sw">🏁 Arrivée vers <b>${fmtHM(o.arr)}</b></li></ol>
+    <div class="d2d-acts"><button class="btn small" data-plmap="${i}">🗺️ Voir sur la carte</button></div>`;
+}
+async function plRun(){
+  if (!pl.from || !pl.to) return plShowRes();
+  const tok = ++pl.tok; pl.busy = true; pl.open = 0; plShowRes();
+  let R;
+  try {
+    const now = pl.at || Date.now();
+    R = await plSearch(pl.from, pl.to, now);
+    if (R.list.length && tok === pl.tok){              // et les suivants : on relance juste après le premier départ
+      const R2 = await plSearch(pl.from, pl.to, Math.max(now, R.list[0].leave) + 60000);
+      const seen = new Set(R.list.map(o => o.legs.filter(l => l.m !== 'walk').map(l => l.route.s + '@' + Math.round(l.dep / 60000)).join('>')));
+      R2.list.forEach(o => { const k = o.legs.filter(l => l.m !== 'walk').map(l => l.route.s + '@' + Math.round(l.dep / 60000)).join('>'); if (!seen.has(k)){ seen.add(k); R.list.push(o); } });
+      R.list.sort((a, b) => a.leave - b.leave || a.arr - b.arr); R.list = R.list.filter(a => !R.list.some(b => b !== a && b.leave >= a.leave && b.arr < a.arr && b.x <= a.x)).slice(0, 8);
+    }
+  } catch(e){ R = { list: [], walkOnly: null, near: { urb: true } }; console.warn('itinéraire', e); }
+  if (tok !== pl.tok) return;
+  pl.res = R; pl.busy = false; plShowRes();
+}
+let plT = null;
+async function plSuggest(inp){
+  clearTimeout(plT);
+  plT = setTimeout(async () => {
+    const q = inp.value.trim(), ul = $('#plSug'), nq = norm(q);
+    if (nq.length < 2 || document.activeElement !== inp){ ul.hidden = true; return; }
+    const out = [], has = (l, a, b) => out.some(x => norm(x.label) === norm(l) && distM(x.lat, x.lon, a, b) < 400);
+    const W = nq.split(' '), hit = n => { const s = ' ' + norm(n) + ' '; return W.every(w => s.includes(' ' + w)); };   // tous les mots, dans n'importe quel ordre
+    stopGroups.forEach(g => { if (out.length < 3 && isFinite(g.lat) && hit(g.name)) out.push({ label: g.name, sub: 'Arrêt Car Jaune', ic: '🚌', lat: g.lat, lon: g.lon }); });
+    Object.values(urb.nets).forEach(N => N.stops.forEach(s => { if (out.length < 6 && hit(s[0]) && !has(s[0], s[1], s[2])) out.push({ label: s[0], sub: 'Arrêt ' + N.name, ic: '🚏', lat: s[1], lon: s[2] }); }));
+    (await banSearch(q)).forEach(a => out.push({ label: a.label, sub: 'Adresse', ic: '📍', lat: a.lat, lon: a.lon }));
+    if (document.activeElement !== inp) return;
+    ul._list = out.slice(0, 10); ul.dataset.which = inp.id === 'plFrom' ? 'from' : 'to';
+    ul.innerHTML = ul._list.map((a, i) => `<li data-pls="${i}"><span>${a.ic}</span><b>${esc(a.label)}</b><small>${esc(a.sub)}</small></li>`).join('') || '<li class="muted">Rien trouvé.</li>';
+    ul.hidden = false; ul.style.top = (inp.getBoundingClientRect().bottom - $('#planBox').getBoundingClientRect().top + 4) + 'px';
+  }, 250);
+}
+document.addEventListener('input', e => {
+  if (e.target.id === 'plFrom' || e.target.id === 'plTo') plSuggest(e.target);
+  if (e.target.id === 'plAt'){
+    const v = e.target.value; if (!v){ pl.at = null; return plRun(); }
+    const [h, m] = v.split(':').map(Number), base = midnightMs(Date.now());
+    let at = base + (h * 60 + m) * 60000; if (at < Date.now() - 30 * 60000) at += 864e5;   // déjà passée : demain
+    pl.at = at; plRun();
+  }
+});
+const plOpenUrb = async () => { const idx = await urbIndex(); ((idx && idx.nets) || []).forEach(n => urbLoad(n.id)); };   // pour proposer les arrêts de bus
+document.addEventListener('focusin', e => { if (e.target.id === 'plFrom' || e.target.id === 'plTo') plOpenUrb(); });
+$('#planOv').addEventListener('click', e => {
+  const s = e.target.closest('[data-pls]');
+  if (s){ const ul = $('#plSug'), a = ul._list[+s.dataset.pls]; pl[ul.dataset.which] = a; plRemember(a); ul.hidden = true; renderPlan(); if (ul.dataset.which === 'from' && !pl.to) $('#plTo').focus(); return plRun(); }
+  const r = e.target.closest('[data-plrec]'); if (r){ pl.to = plRecent()[+r.dataset.plrec]; renderPlan(); return plRun(); }
+  const o = e.target.closest('[data-plo]'); if (o){ const i = +o.dataset.plo; pl.open = pl.open === i ? -1 : i; return plShowRes(); }
+  const mp = e.target.closest('[data-plmap]'); if (mp) return plShowOnMap(pl.res.list[+mp.dataset.plmap]);
+  const b = e.target.closest('[data-pl]'); if (!b){ if (!e.target.closest('input')) $('#plSug').hidden = true; return; }
+  const k = b.dataset.pl;
+  if (k === 'close') return closePlan();
+  if (k === 'swap'){ [pl.from, pl.to] = [pl.to, pl.from]; renderPlan(); return plRun(); }
+  if (k === 'me'){ if (myPos && isFinite(myPos.lat)){ pl.from = { label: '📍 Ma position', lat: myPos.lat, lon: myPos.lon, me: true }; renderPlan(); plRun(); } plLocate(); return; }
+  if (k === 'now'){ pl.at = null; renderPlan(); return plRun(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#planOv').hidden) closePlan(); });
+
+/* ---------- l'itinéraire sur la carte ---------- */
+let itLayer = null, itCtl = null;
+function plLegPts(l){
+  if (l.m === 'walk') return [l.a, l.b];
+  if (l.m === 'bus'){
+    const t = l.N.trips[l.ti], pat = l.N.pats[t[3]], pts = [];
+    for (let k = l.k0; k < l.k1; k++) urbSeg(l.N, t[0], pat[k], pat[k + 1]).pts.forEach((p, j) => { if (j || !pts.length) pts.push(p); });
+    return pts.length > 1 ? pts : [l.a, l.b];
+  }
+  const G = l.tid ? tripGeom(l.tid, '') : null;
+  if (G){
+    const ia = G.stops.findIndex(s => l.ga.ids.includes(s.id)), ib = G.stops.findIndex((s, k) => k > ia && l.gb.ids.includes(s.id));
+    if (ia >= 0 && ib > ia){
+      const sa = G.stops[ia].s, sb = G.stops[ib].s, c = G.line.cum, len = G.line.len;
+      let pts = G.line.pts.filter((p, k) => { const s = G.rev ? len - c[k] : c[k]; return s >= sa && s <= sb; });
+      if (G.rev) pts = pts.slice().reverse();
+      return [[G.stops[ia].lat, G.stops[ia].lon]].concat(pts, [[G.stops[ib].lat, G.stops[ib].lon]]);
+    }
+  }
+  return [l.a, l.b];
+}
+function plShowOnMap(o){
+  if (!o) return;
+  closePlan(); setView('map');
+  plClear();
+  itLayer = L.layerGroup().addTo(map);
+  const all = [];
+  o.legs.forEach(l => {
+    const pts = plLegPts(l); all.push(...pts);
+    if (l.m === 'walk') L.polyline(pts, { color: '#555', weight: 4, opacity: .8, dashArray: '2 8', lineCap: 'round', interactive: false }).addTo(itLayer);
+    else { L.polyline(pts, { color: '#fff', weight: 9, opacity: .95, interactive: false }).addTo(itLayer); L.polyline(pts, { color: '#' + l.route.c, weight: 6, opacity: 1, interactive: false }).addTo(itLayer);
+      L.circleMarker(l.a, { radius: 6, color: '#222', weight: 2, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(`${fmtHM(l.dep)} · ${esc(l.from)}`, { direction: 'top' }).addTo(itLayer); }
+  });
+  L.circleMarker([pl.to.lat, pl.to.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#D6312B', fillOpacity: 1 }).bindTooltip('🏁 ' + esc(pl.to.label)).addTo(itLayer);
+  L.circleMarker([pl.from.lat, pl.from.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#1E8A4C', fillOpacity: 1 }).addTo(itLayer);
+  if (all.length) map.fitBounds(L.latLngBounds(all), { padding: [40, 40], maxZoom: 16 });
+  itCtl = L.control({ position: 'topright' });
+  itCtl.onAdd = () => { const d = L.DomUtil.create('div', 'pl-ctl'); d.innerHTML = `<button data-plback>🧭 ${fmtHM(o.leave)} → ${fmtHM(o.arr)}</button><button data-plclear aria-label="Effacer l’itinéraire">✕</button>`; L.DomEvent.disableClickPropagation(d);
+    d.addEventListener('click', e => { if (e.target.closest('[data-plclear]')) plClear(); else openPlan(); }); return d; };
+  itCtl.addTo(map);
+}
+function plClear(){ if (itLayer){ map.removeLayer(itLayer); itLayer = null; } if (itCtl){ itCtl.remove(); itCtl = null; } }
 
 /* ---------- ⭐ Trajets favoris ---------- */
 let tripFavs = lsArr('cj_tripfavs').filter(f => f && typeof f === 'object');

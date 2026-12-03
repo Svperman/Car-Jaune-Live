@@ -53,10 +53,10 @@ for (const [nom, vp] of [['téléphone', { width: 390, height: 844 }], ['ordinat
       return [document.querySelector('#nsWhere').textContent, document.querySelector('#nsList').innerText]; })()`);
     return (/centre/.test(r[0]) && /Aucune ligne ici/.test(r[1])) || JSON.stringify(r);
   });
-  await t(P + '« Où vas-tu ? » ouvre Mon trajet', async () => {
+  await t(P + '« Où vas-tu ? » ouvre l’itinéraire', async () => {
     await page.evaluate("document.querySelector('#nsSearch').click(); 1"); await page.waitForTimeout(300);
-    const v = await page.evaluate('view'); await page.evaluate("setView('map'); 1");
-    return v === 'trip' || v;
+    const v = await page.evaluate('!document.getElementById("planOv").hidden'); await page.evaluate("closePlan(); setView('map'); 1");
+    return v || 'pas ouvert';
   });
   if (nom === 'téléphone'){
     await t(P + 'glisser au doigt : 3 hauteurs, boutons de la carte au-dessus du panneau', async () => {

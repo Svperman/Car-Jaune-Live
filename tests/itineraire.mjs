@@ -1,0 +1,74 @@
+// Car Jaune Live — test de l'itinéraire « Où vas-tu ? » (bus de ville + cars jaunes, de porte à porte)
+// Usage : node tests/itineraire.mjs  (dossier servi sur http://localhost:8765, après smoke.mjs qui crée _test.html)
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const BASE = process.env.BASE || 'http://localhost:8765';
+const fails = [];
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, geolocation: { latitude: -20.902, longitude: 55.484 }, permissions: ['geolocation'] });
+await ctx.addInitScript('window.__testBack = 1');
+const page = await ctx.newPage();
+const errs = [];
+page.on('pageerror', e => errs.push(e.message));
+await page.route(/zenbus\.net|proxy\.transport\.data\.gouv|pysae\.com|api-adresse\.data\.gouv/, r => r.abort());
+await page.goto(BASE + '/_test.html');
+await page.waitForTimeout(2500);
+const t = async (label, fn) => { try { const r = await fn(); if (r !== true) fails.push(label + ' : ' + r); else console.log('✓ ' + label); } catch(e){ fails.push(label + ' : ' + e.message.split('\n')[0]); } };
+
+await t('« Où vas-tu ? » ouvre l’itinéraire, départ = ma position', async () => {
+  await page.click('#nsSearch');
+  await page.waitForSelector('#planOv:not([hidden])', { timeout: 3000 });
+  await page.waitForFunction('pl.from && pl.from.me', null, { timeout: 8000 }); await page.waitForTimeout(300);
+  return (await page.evaluate('document.activeElement && document.activeElement.id')) === 'plTo' || 'le champ destination n’a pas le focus';
+});
+await t('suggestions : arrêts Car Jaune et bus de ville', async () => {
+  await page.waitForFunction("!!urb.nets.citalis", null, { timeout: 20000 });
+  await page.fill('#plTo', 'hotel de ville st denis');
+  await page.waitForSelector('#plSug:not([hidden]) li[data-pls]', { timeout: 4000 });
+  const r = await page.evaluate('[...document.querySelectorAll("#plSug li")].map(li => li.textContent).slice(0, 4)');
+  console.log('    ', JSON.stringify(r));
+  return r.some(x => /Hôtel de Ville de St Denis/i.test(x)) || JSON.stringify(r);
+});
+await t('Moufia → Hôtel de Ville de St-Denis (mardi 10 h) : un bus Citalis, marche comprise', async () => {
+  await page.click('#plSug li[data-pls]');
+  const r = await page.evaluate(`(async () => {
+    let d = midnightMs(Date.now()); do d += 864e5; while (reuDate(d).wd !== 1);
+    pl.at = d + 10 * 3600e3; await plRun();
+    const o = pl.res.list[0]; if (!o) return null;
+    return { n: pl.res.list.length, legs: o.legs.map(l => l.m === 'walk' ? 'à pied ' + l.min : l.net + ' ' + l.route.s + ' ' + fmtHM(l.dep) + '→' + fmtHM(l.arr)), leave: fmtHM(o.leave), arr: fmtHM(o.arr), ok: o.leave >= pl.at && o.arr > o.leave };
+  })()`);
+  console.log('    ', JSON.stringify(r));
+  return (r && r.ok && r.legs.some(x => /^Citalis /.test(x))) || JSON.stringify(r);
+});
+await t('les trajets s’affichent, le 1er est détaillé', async () => {
+  const r = await page.evaluate('[document.querySelectorAll(".pl-opt").length, document.querySelectorAll(".pl-steps li").length]');
+  return (r[0] > 0 && r[1] >= 3) || JSON.stringify(r);
+});
+await t('voir sur la carte : tracé + bouton pour revenir', async () => {
+  await page.click('[data-plmap="0"]');
+  await page.waitForTimeout(400);
+  const r = await page.evaluate('[document.getElementById("planOv").hidden, itLayer && itLayer.getLayers().length, !!document.querySelector(".pl-ctl")]');
+  if (!(r[0] && r[1] >= 3 && r[2])) return JSON.stringify(r);
+  await page.click('.pl-ctl [data-plback]');
+  return (await page.evaluate('!document.getElementById("planOv").hidden')) || 'ne rouvre pas';
+});
+await t('Gare de St-Denis → St-Pierre : car jaune O1 direct (maintenant)', async () => {
+  const r = await page.evaluate(`(async () => {
+    pl.from = { label: 'Gare de St-Denis', lat: -20.8792, lon: 55.4482 }; pl.to = { label: 'Gare de St-Pierre', lat: -21.3412, lon: 55.4783 }; pl.at = null;
+    await plRun(); return pl.res.list.map(o => o.legs.filter(l => l.m !== 'walk').map(l => l.m + ':' + l.route.s).join('+'));
+  })()`);
+  console.log('    ', JSON.stringify(r));
+  return r.some(x => x === 'cj:O1') || JSON.stringify(r);
+});
+await t('rien trouvé : message clair, pas d’erreur', async () => {
+  const r = await page.evaluate(`(async () => { pl.from = { label: 'Piton des Neiges', lat: -21.0992, lon: 55.4783 }; pl.to = { label: 'Mafate', lat: -21.05, lon: 55.39 }; await plRun(); return document.querySelector('#plRes').textContent; })()`);
+  return /Aucun bus ni car jaune/.test(r) || r.slice(0, 120);
+});
+await t('retour : ferme l’itinéraire', async () => {
+  await page.goBack(); await page.waitForTimeout(300);
+  return (await page.evaluate('document.getElementById("planOv").hidden')) || 'toujours ouvert';
+});
+if (errs.length) fails.push('erreurs JS : ' + errs.slice(0, 3).join(' | '));
+await browser.close();
+if (fails.length){ console.log('✗ ' + fails.join('\n✗ ')); process.exit(1); }
+console.log('✓ Itinéraire : tout est bon.');
