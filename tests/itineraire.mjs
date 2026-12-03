@@ -15,8 +15,9 @@ await page.goto(BASE + '/_test.html');
 await page.waitForTimeout(2500);
 const t = async (label, fn) => { try { const r = await fn(); if (r !== true) fails.push(label + ' : ' + r); else console.log('✓ ' + label); } catch(e){ fails.push(label + ' : ' + e.message.split('\n')[0]); } };
 
-await t('« Où vas-tu ? » ouvre l’itinéraire, départ = ma position', async () => {
-  await page.click('#nsSearch');
+await t('Menu › Itinéraire ouvre l’itinéraire, départ = ma position (le bouton « Où vas-tu ? » est caché)', async () => {
+  if (await page.isVisible('#nsSearch')) return '« Où vas-tu ? » encore visible';
+  await page.click('#nsMenu'); await page.click('[data-mn="itin"]');
   await page.waitForSelector('#planOv:not([hidden])', { timeout: 3000 });
   await page.waitForFunction('pl.from && pl.from.me', null, { timeout: 8000 }); await page.waitForTimeout(300);
   return (await page.evaluate('document.activeElement && document.activeElement.id')) === 'plTo' || 'le champ destination n’a pas le focus';
