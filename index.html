@@ -7373,7 +7373,9 @@ function immShow(ms = 5000){
   immSheetFollow();
 }
 function immSheetFollow(){ [0, 320].forEach(d => setTimeout(() => { try { if (!$('#nearSheet').hidden) nsApply(nsHeight(ns.snap)); } catch(e){} }, d)); }   // le panneau suit les onglets qui montent ou descendent
-map.on('click', () => { if (immOn() && view === 'map') immShow(); });
+function immHide(){ clearTimeout(immT); document.documentElement.classList.remove('ui'); immSheetFollow(); }
+// toucher la carte : les boutons apparaissent ; la toucher encore : ils disparaissent tout de suite (03/12)
+map.on('click', () => { if (!immOn() || view !== 'map') return; document.documentElement.classList.contains('ui') ? immHide() : immShow(); });
 // tant qu'on utilise un bouton visible, il reste là
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, e => {
   if (immOn() && document.documentElement.classList.contains('ui') && e.target.closest && e.target.closest('header.top, .tabs, #giro, #mapCard .leaflet-control')) immShow();

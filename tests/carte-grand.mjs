@@ -36,6 +36,12 @@ await t('je touche la carte : tout revient… puis repart 5 s après', async () 
   const b = await state(); console.log('    ', JSON.stringify([a, b]));
   return (a.ui && a.hdBottom > 30 && a.tbTop < a.H - 40 && a.ctlOp === 1 && !b.ui && b.hdBottom <= 0) || JSON.stringify([a, b]);
 });
+await t('je retouche la carte pendant que les boutons sont là : ils disparaissent tout de suite', async () => {
+  await page.mouse.click(200, 400); await page.waitForTimeout(450); const a = await state();
+  await page.mouse.click(220, 420); await page.waitForTimeout(450); const b = await state();
+  console.log('    ', JSON.stringify([a.ui, b.ui, b.hdBottom]));
+  return (a.ui && !b.ui && b.hdBottom <= 0) || JSON.stringify([a, b]);
+});
 await t('les onglets restent utilisables quand ils sont là', async () => {
   await page.mouse.click(200, 400); await page.waitForTimeout(400);
   await page.click('.tab[data-view="board"]'); await page.waitForTimeout(400);
