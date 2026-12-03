@@ -120,8 +120,9 @@ await t('14/11 · « Tu es dans le … ? » après 20 s collé au car, « Oui »
       Object.assign(v, { lon: myPos.lon - 1000 / 104000, age: 40e3 }); detectMyBus(); }
     const kept = onBus === 'O1X';
     Date.now = real; setView('map'); motion['O1X'] = motion['O1X'] || { t0: Date.now(), lat: v.lat, lon: v.lon, bearing: 90, speed: 0 };
-    if (!markers.has('O1X')) render();
+    vehicles = [v]; render();      // (une actualisation du flux de test a pu remplacer la liste entre-temps)
     myFixAt = Date.now(); lastMove = 0; await new Promise(r => setTimeout(r, 1900));
+    if (!markers.has('O1X')){ vehicles = [v]; render(); myFixAt = Date.now(); await new Promise(r => setTimeout(r, 1900)); }
     const m = markers.get('O1X'), ll = m ? m.getLatLng() : null;
     const d = ll ? Math.round(distM(ll.lat, ll.lng, myPos.lat, myPos.lon)) : null;
     onBus = null; manualBus = null;
