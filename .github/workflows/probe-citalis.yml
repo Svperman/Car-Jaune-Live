@@ -1,0 +1,15 @@
+# Comparer les identifiants du direct Citalis (Pysae) avec les horaires (à la demande, sans effet sur l'appli)
+name: Comparer Citalis direct / horaires
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: |
+          npm init -y >/dev/null && npm install --no-save gtfs-realtime-bindings@1.1.1 fflate@0.8.2
+          node tools/probe-citalis.mjs
