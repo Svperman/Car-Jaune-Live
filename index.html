@@ -776,7 +776,7 @@
   #followBar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sv-open{float:right;margin-top:4px}
   #simpleOv{position:fixed;inset:0;z-index:100000;background:var(--fond);color:var(--texte);display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
-  #simpleBox{max-height:100%;padding-top:64px;width:100%}
+  #simpleBox{max-height:100%;padding-top:96px;width:100%}
   #simpleOv[hidden]{display:none}
   #simpleClose{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px}
   #simpleBox{text-align:center;max-width:520px;width:100%}
@@ -7537,13 +7537,8 @@ function nsWhere(){
   if (myPos && Number.isFinite(myPos.lat) && Number.isFinite(myPos.lon) && Date.now() - (myFixAt || 0) < 10 * 60e3) return { lat: myPos.lat, lon: myPos.lon, me: true };
   const c = map.getCenter(); return { lat: c.lat, lon: c.lng, me: false };
 }
-async function nsRefresh(force){
-  if (!nsOn || view !== 'map' || document.hidden || ns.busy) return;
-  const p = nsWhere();
-  const far = !ns.pos || distM(p.lat, p.lon, ns.pos.lat, ns.pos.lon) > 150 || ns.pos.me !== p.me;
-  if (!force && !far && Date.now() - ns.at < 60e3){ nsRender(); return; }
-  ns.busy = true; ns.pos = p;
-  if (!ns.rows.length) nsRender(true);
+/** Prochains départs autour d'un point : cars jaunes (arrêts à moins de 1,5 km) et bus de ville (moins de 600 m). */
+async function nearDepartures(p){
   const out = [];
   try {
     // cars jaunes : les arrêts à moins de 1,5 km (au moins le plus proche s'il est à moins de 4 km)
@@ -7573,6 +7568,16 @@ async function nsRefresh(force){
         live: !!(r.live && r.live.delay != null), stop: x.g.stop, open: x.g.name, d: x.d, net: N.name })));
     }
   } catch(e){}
+  return out;
+}
+async function nsRefresh(force){
+  if (!nsOn || view !== 'map' || document.hidden || ns.busy) return;
+  const p = nsWhere();
+  const far = !ns.pos || distM(p.lat, p.lon, ns.pos.lat, ns.pos.lon) > 150 || ns.pos.me !== p.me;
+  if (!force && !far && Date.now() - ns.at < 60e3){ nsRender(); return; }
+  ns.busy = true; ns.pos = p;
+  if (!ns.rows.length) nsRender(true);
+  const out = await nearDepartures(p);
   ns.rows = out; ns.at = Date.now(); ns.busy = false;
   nsRender();
 }
@@ -9300,14 +9305,18 @@ function simpleData(){
       return { none: true, to: tg.dest.label };
     }
   } catch(e){}
+  // (3) et (4) : seulement si l'arrêt de départ est près de moi — sinon on montrait p. ex. un E3 de St-Paul alors que j'étais ailleurs (03/12)
+  const here = svPosOk() ? myPos : null, nearMe = g => !here || !g || !isFinite(g.lat) || distM(here.lat, here.lon, g.lat, g.lon) <= 2500;
   try {
-    if (tripReady() && tripBoard.data){
+    if (tripReady()){
+      if (!tripBoard.data && !tripBoard.loading) loadTripBoard();
       const s = detectSens(), A = s.sens === 'aller' ? s.A : s.B, B = s.sens === 'aller' ? s.B : s.A;
-      const rows = journeyRows(A, B).filter(r => !r.ghost && r.eff > Date.now() - 30e3);
+      const rows = nearMe(A) ? journeyRows(A, B).filter(r => !r.ghost && r.eff > Date.now() - 30e3) : [];
       if (rows.length) return { from: A.name, to: B.name, rows };
     }
   } catch(e){}
-  if (board.group && board.group.urb){                                  // arrêt de bus de ville choisi dans Horaires
+  if (board.group && !nearMe(board.group)){ /* arrêt choisi loin d'ici : on passe aux départs autour de moi */ }
+  else if (board.group && board.group.urb){                                  // arrêt de bus de ville choisi dans Horaires
     const N = urb.nets[board.group.urb.net];
     if (N){ const rows = urbDepartures(N, board.group.urb.idx, now, 4).map(r => ({ route: r.route, eff: r.eff, sched: r.sched, real: r.live && r.live.delay != null ? r.eff : null, dest: r.dest, net: N.name }))
       .filter(r => r.eff > now - 30e3);
@@ -9320,15 +9329,24 @@ function simpleData(){
     rows.sort((a, b) => a.eff - b.eff);
     if (rows.length) return { from: g.name, to: '', rows, mix: true };
   }
-  // 4) sinon : le prochain départ autour de toi (cars jaunes et bus de ville)
+  // 5) sinon : les prochains départs là où je suis (cars jaunes et bus de ville, à moins de 600 m)
   try {
-    if (now - ns.at > 90e3 && !ns.busy) nsRefresh();
-    const rows = (ns.rows || []).filter(r => r.eff > now - 30e3 && r.d <= 400).sort((a, b) => a.eff - b.eff)
+    if (!here){ svLocate(); return null; }
+    if (!svNear.busy && (!svNear.pos || now - svNear.at > 60e3 || distM(svNear.pos.lat, svNear.pos.lon, here.lat, here.lon) > 200)){
+      svNear.busy = true; const pos = { lat: here.lat, lon: here.lon };
+      nearDepartures(pos).then(rows => { svNear = { pos, at: Date.now(), rows, busy: false }; renderSimple(); }).catch(() => { svNear.busy = false; svNear.at = Date.now(); });
+    }
+    if (!svNear.pos) return { wait: true, to: '' };
+    const seen = new Set();                                             // même bus vu à deux arrêts voisins : on garde l'arrêt le plus proche
+    const rows = svNear.rows.filter(r => r.eff > now - 30e3 && r.d <= 600).sort((a, b) => a.eff - b.eff || a.d - b.d)
+      .filter(r => { const k = r.route.s + '|' + r.dest + '|' + Math.round(r.eff / 120000); if (seen.has(k)) return false; seen.add(k); return true; })
       .map(r => ({ route: r.route, eff: r.eff, sched: r.eff, real: r.live ? r.eff : null, dest: r.dest, stop: r.stop, net: r.net || 'Car Jaune', walk: walkMin(r.d) }));
-    if (rows.length) return { from: rows[0].stop, to: '', rows, near: true };
+    if (rows.length) return { from: 'Autour de toi', to: '', rows, near: true, mix: true };
+    return { none: true, to: '', near: true };
   } catch(e){}
   return null;
 }
+let svNear = { pos: null, at: 0, rows: [], busy: false };
 /** Bus de ville au départ des arrêts à moins de 250 m d'un arrêt (pour la Vue simple). */
 function simpleUrbNear(g, now){
   if (!g || !isFinite(g.lat)) return [];
@@ -9390,8 +9408,8 @@ function renderSimple(){
   const d = simpleData(), tg = svOkPlace(svDest.home) ? svTarget() : null;
   const bar = !svOkPlace(svDest.home) ? `<button class="sv-dest" data-svdest>🏠 <b>Où rentres-tu ?</b> Choisis ta commune : je te montrerai les bus et cars jaunes pour y aller, d’où que tu sois</button>`
     : `<button class="sv-dest" data-svdest>🧭 ${tg ? `Vers <b>${esc(tg.dest.label)}</b>` : `🏠 ${esc(svDest.home.label)}${svDest.other ? ' ⇄ ' + esc(svDest.other.label) : ''}`} · <u>changer</u></button>`;
-  if (d && d.wait){ box.innerHTML = bar + `<div class="sv-empty">🔎 Je cherche les bus et cars jaunes vers <b>${esc(d.to)}</b>…</div>`; return; }
-  if (d && d.none){ box.innerHTML = bar + `<div class="sv-empty">😕 Aucun bus ni car jaune vers <b>${esc(d.to)}</b> depuis ici dans les 4 prochaines heures.</div>`; return; }
+  if (d && d.wait){ box.innerHTML = bar + `<div class="sv-empty">🔎 Je cherche les bus et cars jaunes ${d.to ? `vers <b>${esc(d.to)}</b>` : 'autour de toi'}…</div>`; return; }
+  if (d && d.none){ box.innerHTML = bar + `<div class="sv-empty">😕 ${d.to ? `Aucun bus ni car jaune vers <b>${esc(d.to)}</b> depuis ici dans les 4 prochaines heures.` : 'Aucun départ de bus ou de car jaune à moins de 600 m de toi dans la prochaine heure.'}</div>`; return; }
   if (!d){ box.innerHTML = bar + `<div class="sv-empty">Cherche un trajet avec <b>Où vas-tu ?</b>, remplis <b>Mon trajet</b> ou choisis un arrêt dans <b>Horaires</b> : ton prochain bus ou car jaune s’affichera ici en grand.</div>`; return; }
   const r = d.rows[0], n = d.rows[1], m = Math.max(0, Math.round((r.eff - Date.now()) / 60000));
   const dl = r.real != null ? Math.round((r.real - r.sched) / 60000) : null;

@@ -66,7 +66,7 @@ await t('vue simple : arrêt de bus de ville choisi dans Horaires', async () => 
 });
 await t('vue simple : arrêt Car Jaune choisi → cars jaunes ET bus de ville du même endroit', async () => {
   const r = await page.evaluate(`(async () => { const sv = pl.res; pl.res = null;
-    const g = stopGroups.find(x => x.name === 'Gare de St-Denis'); selectStop(g);
+    const g = stopGroups.find(x => x.name === 'Gare de St-Denis'); selectStop(g); myPos = { lat: -20.8795, lon: 55.4485, acc: 10 }; myFixAt = Date.now();
     for (let i = 0; i < 40 && !(board.data && urbStopGroups && urb.nets.citalis); i++) await new Promise(r => setTimeout(r, 200));
     const d = simpleData(); openSimple(); const html = document.getElementById('simpleBox').innerHTML; document.getElementById('simpleOv').hidden = true; pl.res = sv;
     return [d && d.mix, d ? [...new Set(d.rows.map(x => x.net))] : null, /sv-list/.test(html)]; })()`);
@@ -90,6 +90,18 @@ await t('vue simple « je rentre » : choisir sa commune, puis loin de chez soi 
     return [ask, JSON.parse(localStorage.getItem('cj_sv_dest') || 'null'), d && d.plan, d && d.rows[0].route.s, /Vers Saint-Pierre/.test(txt), tg && tg.dest.label]; })()`);
   console.log('    ', JSON.stringify(r));
   return (r[0] && r[2] && r[3] === 'O1' && r[4] && r[5] === 'Saint-Pierre') || JSON.stringify(r);
+});
+await t('vue simple : jamais le car d’une autre ville — toujours ce qui part près de moi', async () => {
+  const r = await page.evaluate(`(async () => { const sv = { res: pl.res, g: board.group }; pl.res = null; board.group = null; svDest = {};
+    setTripPair('Gare de St-Denis', 'Gare de St-Benoît'); await loadTripBoard();
+    myPos = { lat: -20.8792, lon: 55.4482, acc: 10 }; myFixAt = Date.now(); const atSD = simpleData();          // à St-Denis : Mon trajet OK
+    myPos = { lat: -21.0096, lon: 55.2695, acc: 10 }; myFixAt = Date.now(); svNear = { pos: null, at: 0, rows: [], busy: false };
+    simpleData(); for (let i = 0; i < 50 && !svNear.pos; i++) await new Promise(r => setTimeout(r, 200));
+    const atSP = simpleData();                                                                             // à St-Paul : pas le car de St-Denis
+    pl.res = sv.res; board.group = sv.g;
+    return [atSD && atSD.from, atSP && (atSP.from || (atSP.none ? 'rien' : atSP.wait ? 'attente' : '?')), atSP && atSP.rows ? [...new Set(atSP.rows.map(x => x.net))] : null]; })()`);
+  console.log('    ', JSON.stringify(r));
+  return (r[0] === 'Gare de St-Denis' && r[1] !== 'Gare de St-Denis' && r[1] !== 'attente') || JSON.stringify(r);
 });
 await t('voir sur la carte : tracé + bouton pour revenir', async () => {
   await page.click('[data-plmap="0"]');
