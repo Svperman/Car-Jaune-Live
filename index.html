@@ -787,6 +787,8 @@
   .sv-dl{display:inline-block;font-size:20px;font-weight:800;margin-top:14px;padding:6px 16px;border-radius:12px;background:var(--carte)}
   .sv-dl.late{background:#fde2e2;color:#b91c1c}.sv-dl.ok{background:#dcfce7;color:#166534}.sv-dl.early{background:#dbeafe;color:#1e40af}
   .sv-next{margin-top:22px;font-size:17px}
+  .sv-net{display:block;font-size:15px;font-weight:700;color:var(--gris);margin-top:6px}
+  .sv-walk{font-size:18px;margin-top:10px}
   .sv-empty{font-size:20px}
   .leave-b{margin-top:4px;font:inherit;font-size:11.5px;font-weight:700;border:1px solid var(--ligne);background:var(--carte);color:var(--texte);border-radius:12px;padding:3px 8px;cursor:pointer;white-space:nowrap}
   .leave-b.on{background:var(--jaune);border-color:var(--jaune);color:#1A1A1A}
@@ -1103,6 +1105,14 @@
   .pl-st{margin-top:3px}
   .pl-sm{font-size:12px;color:var(--gris);margin:2px 0}
   .pl-opt .d2d-acts{padding:0 14px 12px}
+  .pl-near{background:var(--carte);border-radius:16px;margin:10px 0;box-shadow:var(--ombre);padding:0 12px}
+  .pl-near summary{cursor:pointer;padding:12px 2px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;list-style:none}
+  .pl-near summary::-webkit-details-marker{display:none}
+  .pl-near summary small{flex-basis:100%;color:var(--gris);font-size:13px}
+  .pl-near h4{margin:6px 2px 4px;font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--gris)}
+  .pl-ns{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--ligne);background:none;font:inherit;color:inherit;text-align:left;padding:9px 2px;cursor:pointer}
+  .pl-ni{font-size:20px}.pl-nt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pl-nt small{color:var(--gris);font-size:12px}
+  .pl-nl{display:flex;flex-wrap:wrap;gap:3px}.pl-nl .badge{font-size:11px;padding:1px 6px}.pl-nc{color:var(--gris);font-size:20px}
   .pl-ctl{display:flex;gap:4px}
   .pl-ctl button{border:0;border-radius:18px;background:var(--carte);color:var(--texte);font:inherit;font-weight:700;padding:8px 12px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
   #menuOv{position:fixed;inset:0;z-index:3000;background:var(--jaune);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom))}
@@ -1620,7 +1630,7 @@
 <button id="followBar" hidden aria-label="Centrer la carte sur ton proche"></button>
 <div id="menuOv" hidden role="dialog" aria-modal="true" aria-label="Menu"><div class="mn-in" id="menuBox"></div></div>
 <div id="planOv" hidden role="dialog" aria-modal="true" aria-label="Itinéraire"><div class="pl-in" id="planBox"></div></div>
-<div id="simpleOv" hidden role="dialog" aria-modal="true" aria-label="Vue simple : mon prochain car"><button class="round" id="simpleClose" aria-label="Fermer la vue simple">✕</button><div id="simpleBox"></div></div>
+<div id="simpleOv" hidden role="dialog" aria-modal="true" aria-label="Vue simple : mon prochain bus ou car"><button class="round" id="simpleClose" aria-label="Fermer la vue simple">✕</button><div id="simpleBox"></div></div>
 <button id="vigiBar" hidden aria-label="Vigilance météo : voir le détail"></button>
 <div id="busAsk" hidden role="status" aria-live="polite"></div>
 <div id="descChip" hidden role="status" aria-live="polite"></div>
@@ -9212,6 +9222,17 @@ setInterval(() => { try { followBar(); } catch(e){} }, 4000);
 /* ---------- 🔎 Vue simple ----------
    Ton prochain car en très gros (Mon trajet, sinon l'arrêt choisi) : ligne, dans combien de minutes, retard. */
 function simpleData(){
+  const now = Date.now();
+  // 1) l'itinéraire cherché dans « Où vas-tu ? » (bus de ville ou car jaune) : le premier véhicule à prendre
+  try {
+    if (pl.to && pl.res && pl.res.list.length && now - (pl.resAt || 0) < 3 * 3600e3){
+      if (now - pl.resAt > 60e3 && !pl.busy && !pl.at) plRun();       // à jour (retards, bus suivant)
+      const rows = pl.res.list.map(o => { const l = o.legs.find(x => x.m !== 'walk'), w = o.legs[0].m === 'walk' ? o.legs[0] : null;
+        return { route: l.route, eff: l.dep, sched: l.dep - (l.late || 0), real: l.live ? l.dep : null, dest: l.head, stop: l.from, net: l.net, walk: w ? w.min : 0, leave: o.leave, arr: o.arr }; })
+        .filter(r => r.eff > now - 30e3).sort((a, b) => a.eff - b.eff);
+      if (rows.length) return { from: rows[0].stop, to: pl.to.label, rows, plan: true };
+    }
+  } catch(e){}
   try {
     if (tripReady() && tripBoard.data){
       const s = detectSens(), A = s.sens === 'aller' ? s.A : s.B, B = s.sens === 'aller' ? s.B : s.A;
@@ -9219,22 +9240,36 @@ function simpleData(){
       if (rows.length) return { from: A.name, to: B.name, rows };
     }
   } catch(e){}
-  if (board.group && board.data){
+  if (board.group && board.group.urb){                                  // arrêt de bus de ville choisi dans Horaires
+    const N = urb.nets[board.group.urb.net];
+    if (N){ const rows = urbDepartures(N, board.group.urb.idx, now, 4).map(r => ({ route: r.route, eff: r.eff, sched: r.sched, real: r.live && r.live.delay != null ? r.eff : null, dest: r.dest, net: N.name }))
+      .filter(r => r.eff > now - 30e3);
+      if (rows.length) return { from: board.group.stop || board.group.name, to: '', rows }; }
+  } else if (board.group && board.data){
     const rows = alertRows().filter(r => r.eff > Date.now() - 30e3);
     if (rows.length) return { from: board.group.name, to: '', rows };
   }
+  // 4) sinon : le prochain départ autour de toi (cars jaunes et bus de ville)
+  try {
+    if (now - ns.at > 90e3 && !ns.busy) nsRefresh();
+    const rows = (ns.rows || []).filter(r => r.eff > now - 30e3 && r.d <= 400).sort((a, b) => a.eff - b.eff)
+      .map(r => ({ route: r.route, eff: r.eff, sched: r.eff, real: r.live ? r.eff : null, dest: r.dest, stop: r.stop, net: r.net || 'Car Jaune', walk: walkMin(r.d) }));
+    if (rows.length) return { from: rows[0].stop, to: '', rows, near: true };
+  } catch(e){}
   return null;
 }
 function renderSimple(){
   const ov = $('#simpleOv'); if (!ov || ov.hidden) return;
   const d = simpleData(), box = $('#simpleBox');
-  if (!d){ box.innerHTML = `<div class="sv-empty">Remplis <b>Mon trajet</b> ou choisis un arrêt dans <b>Horaires</b> : ton prochain car s’affichera ici en grand.</div>`; return; }
+  if (!d){ box.innerHTML = `<div class="sv-empty">Cherche un trajet avec <b>Où vas-tu ?</b>, remplis <b>Mon trajet</b> ou choisis un arrêt dans <b>Horaires</b> : ton prochain bus ou car jaune s’affichera ici en grand.</div>`; return; }
   const r = d.rows[0], n = d.rows[1], m = Math.max(0, Math.round((r.eff - Date.now()) / 60000));
   const dl = r.real != null ? Math.round((r.real - r.sched) / 60000) : null;
   box.innerHTML = `<div class="sv-from">${esc(d.from)}${d.to ? ' → ' + esc(d.to) : ''}</div>
-    <div class="sv-line">${badge(r.route)}</div>
+    <div class="sv-line">${badge(r.route)}${r.net ? `<small class="sv-net">${esc(r.net)}</small>` : ''}</div>
     <div class="sv-when">${m <= 0 ? 'À quai' : m < 60 ? m + '<small> min</small>' : fmtHM(r.eff)}</div>
     <div class="sv-time">départ ${fmtHM(r.eff)}${r.dest ? ' · vers ' + esc(r.dest) : ''}</div>
+    ${r.walk && (d.plan || d.near) ? `<div class="sv-walk">🚶 ${r.walk} min à pied jusqu’à <b>${esc(r.stop)}</b>${d.plan ? ` · pars à <b>${fmtHM(r.leave)}</b>` : ''}</div>` : ''}
+    ${d.plan ? `<div class="sv-time">arrivée vers ${fmtHM(r.arr)}</div>` : ''}
     <div class="sv-dl ${dl == null ? '' : dl >= 2 ? 'late' : dl <= -2 ? 'early' : 'ok'}">${dl == null ? 'horaire prévu' : dl >= 2 ? dl + ' min de retard' : dl <= -2 ? -dl + ' min d’avance' : 'à l’heure'}</div>
     ${n ? `<div class="sv-next">Suivant : ${badge(n.route)} ${midnightMs(n.eff) === midnightMs(Date.now()) ? fmtHM(n.eff) : fmtDayHM(n.eff)}</div>` : ''}`;
 }
@@ -9552,6 +9587,7 @@ function plShowRes(){
   const R = pl.res; if (!R) return;
   const now = Date.now();
   let h = R.walkOnly != null && R.walkOnly <= 35 ? `<div class="pl-walk">🚶 À pied : <b>${R.walkOnly} min</b> environ</div>` : '';
+  h += plNearHtml(!R.list.length);
   if (!R.list.length){
     el.innerHTML = h + `<p class="av-no">😕 Aucun bus ni car jaune trouvé pour ce trajet dans les 4 prochaines heures${!R.near.urb ? ' (aucun arrêt de bus de ville près de ton départ)' : ''}. Essaie un autre point de départ, ou plus tard.</p>`; return;
   }
@@ -9593,8 +9629,33 @@ async function plRun(){
       R.list.sort((a, b) => a.leave - b.leave || a.arr - b.arr); R.list = R.list.filter(a => !R.list.some(b => b !== a && b.leave >= a.leave && b.arr < a.arr && b.x <= a.x)).slice(0, 8);
     }
   } catch(e){ R = { list: [], walkOnly: null, near: { urb: true } }; console.warn('itinéraire', e); }
+  let near = null;
+  try { near = { from: await plStopsNear(pl.from), to: await plStopsNear(pl.to) }; } catch(e){}
   if (tok !== pl.tok) return;
-  pl.res = R; pl.busy = false; plShowRes();
+  pl.res = R; pl.near = near; pl.resAt = Date.now(); pl.busy = false; plShowRes();
+}
+/** Arrêts les plus proches d'un point (cars jaunes et bus de ville), un par nom, à moins d'1 km. */
+async function plStopsNear(p){
+  if (!p) return [];
+  const ug = await urbStopsLoad().catch(() => []);
+  const all = stopGroups.filter(g => isFinite(g.lat)).concat(ug || []).map(g => ({ g, d: distM(p.lat, p.lon, g.lat, g.lon) })).filter(x => x.d <= 1000).sort((a, b) => a.d - b.d);
+  const out = [];
+  all.forEach(x => { if (out.length < 5 && !out.some(y => (y.g.stop || y.g.name) === (x.g.stop || x.g.name) && !!y.g.urb === !!x.g.urb)) out.push(x); });
+  return out;
+}
+function plStopLines(g){
+  if (g.urb){ const N = urb.nets[g.urb.net]; return N ? urbLinesAt(N, g.urb.idx).slice(0, 6).map(ri => N.R[ri]) : []; }
+  return Object.keys(S.routeStops || {}).filter(r => (S.routeStops[r] || []).some(l => (l || []).some(id => g.ids.includes(id)))).map(r => S.routes[r]).filter(Boolean).slice(0, 6);
+}
+function plNearHtml(open){
+  const n = pl.near; if (!n || (!n.from.length && !n.to.length)) return '';
+  const row = x => `<button class="pl-ns" data-plstop="${esc(x.g.name)}"><span class="pl-ni">${x.g.urb ? '🚏' : '🚌'}</span><span class="pl-nt"><b>${esc(x.g.stop || x.g.name)}</b>
+      <small>${x.g.urb ? esc(x.g.urb.name) : 'Car Jaune'} · 🚶 ${walkMin(x.d)} min (${fmtDist(x.d)})</small><span class="pl-nl">${plStopLines(x.g).map(badge).join('')}</span></span><span class="pl-nc">›</span></button>`;
+  const first = a => a.length ? `${esc(a[0].g.stop || a[0].g.name)} (🚶${walkMin(a[0].d)} min)` : 'aucun à moins d’1 km';
+  return `<details class="pl-near"${open ? ' open' : ''}><summary>🚏 <b>Arrêts les plus proches</b><small>départ : ${first(n.from)} · arrivée : ${first(n.to)}</small></summary>
+    <h4>Près du départ</h4>${n.from.map(row).join('') || '<p class="muted">Aucun arrêt à moins d’1 km.</p>'}
+    <h4>Près de l’arrivée${pl.to ? ' · ' + esc(pl.to.label) : ''}</h4>${n.to.map(row).join('') || '<p class="muted">Aucun arrêt à moins d’1 km.</p>'}
+    <p class="src-note">Touche un arrêt pour voir ses prochains passages.</p></details>`;
 }
 let plT = null;
 async function plSuggest(inp){
@@ -9630,6 +9691,8 @@ $('#planOv').addEventListener('click', e => {
   const r = e.target.closest('[data-plrec]'); if (r){ pl.to = plRecent()[+r.dataset.plrec]; renderPlan(); return plRun(); }
   const o = e.target.closest('[data-plo]'); if (o){ const i = +o.dataset.plo; pl.open = pl.open === i ? -1 : i; return plShowRes(); }
   const mp = e.target.closest('[data-plmap]'); if (mp) return plShowOnMap(pl.res.list[+mp.dataset.plmap]);
+  const ps = e.target.closest('[data-plstop]');
+  if (ps){ const g = anyStopGroup(ps.dataset.plstop); if (g){ closePlan(); $('#stopInput').value = g.name; selectStop(g); setView('board'); } return; }
   const b = e.target.closest('[data-pl]'); if (!b){ if (!e.target.closest('input')) $('#plSug').hidden = true; return; }
   const k = b.dataset.pl;
   if (k === 'close') return closePlan();

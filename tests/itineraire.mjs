@@ -44,6 +44,26 @@ await t('les trajets s’affichent, le 1er est détaillé', async () => {
   const r = await page.evaluate('[document.querySelectorAll(".pl-opt").length, document.querySelectorAll(".pl-steps li").length]');
   return (r[0] > 0 && r[1] >= 3) || JSON.stringify(r);
 });
+await t('arrêts les plus proches du départ et de l’arrivée (bus et cars jaunes)', async () => {
+  const r = await page.evaluate('[...document.querySelectorAll(".pl-near .pl-ns b")].map(b => b.textContent)');
+  console.log('    ', JSON.stringify(r));
+  return (r.length >= 2 && r.some(x => /Moufia/i.test(x)) && r.some(x => /Ville de St Denis/i.test(x))) || JSON.stringify(r);
+});
+await t('vue simple : le prochain bus Citalis de l’itinéraire', async () => {
+  const r = await page.evaluate(`(() => { pl.resAt = Date.now(); const at = pl.at; pl.at = null;
+    const d = simpleData(); pl.at = at; openSimple(); const txt = document.getElementById('simpleBox').innerText; document.getElementById('simpleOv').hidden = true;
+    return [d && d.plan, d && d.rows[0].net, txt.slice(0, 200)]; })()`);
+  console.log('    ', JSON.stringify(r));
+  return (r[0] && r[1] === 'Citalis' && /Citalis/.test(r[2]) && /à pied/.test(r[2])) || JSON.stringify(r);
+});
+await t('vue simple : arrêt de bus de ville choisi dans Horaires', async () => {
+  const r = await page.evaluate(`(async () => { const sv = { res: pl.res }; pl.res = null;
+    const g = (await urbStopsLoad()).find(x => x.urb.net === 'citalis' && /Station Moufia/.test(x.stop));
+    await urbSelectStop(g); const d = simpleData(); pl.res = sv.res;
+    return [d && d.from, d && d.rows.length, d && d.rows[0].net, d && d.rows[0].route.s]; })()`);
+  console.log('    ', JSON.stringify(r));
+  return (r[1] > 0 && r[2] === 'Citalis') || JSON.stringify(r);
+});
 await t('voir sur la carte : tracé + bouton pour revenir', async () => {
   await page.click('[data-plmap="0"]');
   await page.waitForTimeout(400);
