@@ -68,6 +68,7 @@ jobs:
           node tests/casse.mjs
           node tests/partage.mjs
           node tests/itineraire.mjs
+          node tests/carte-grand.mjs
       - name: Préparer la version publiée (compressée, plus rapide à ouvrir)
         run: |
           mkdir -p _site

@@ -1257,6 +1257,26 @@
   .ns-empty .btn{margin-top:10px}
   .ns-sep{font-size:12px;font-weight:700;color:var(--gris);margin:10px 6px 6px;text-transform:uppercase;letter-spacing:.05em}
   @media (max-width:860px){ #mapCard .leaflet-bottom{bottom:var(--nsb,0px);transition:bottom .28s} }
+  /* 🗺️ Carte en grand (03/12) : sur téléphone, la carte prend tout l'écran ; en-tête, onglets et boutons se cachent
+     et reviennent 5 s quand on touche la carte ; le panneau du bas n'est qu'une languette qu'on tire vers le haut. */
+  @media (max-width:860px){
+    html.imm.vmap #mapCard{position:fixed;inset:0;z-index:1}
+    html.imm.vmap header.top{position:fixed;top:0;left:0;right:0;transition:top .3s ease}
+    html.imm.vmap .tabs{transition:transform .3s ease}
+    html.imm.vmap #giro{transition:opacity .3s}
+    html.imm.vmap #mapCard .leaflet-top{margin-top:var(--immH,64px)}
+    html.imm.vmap #mapCard .leaflet-top .leaflet-control,html.imm.vmap #mapCard .leaflet-bottom .leaflet-control:not(.leaflet-control-attribution){transition:opacity .3s}
+    html.imm.vmap:not(.ui) header.top{top:calc(-1 * var(--immH, 64px) - 12px)}   /* (pas de transform : les onglets fixés dedans seraient emportés) */
+    html.imm.vmap:not(.ui) .tabs{transform:translateY(110%)}
+    html.imm.vmap:not(.ui) #giro{opacity:0;pointer-events:none}
+    html.imm.vmap:not(.ui) #mapCard .leaflet-top .leaflet-control,html.imm.vmap:not(.ui) #mapCard .leaflet-bottom .leaflet-control:not(.leaflet-control-attribution){opacity:0;pointer-events:none}
+    html.imm.vmap:not(.ui) #mapCard .leaflet-top{margin-top:0}
+    html.imm.vmap .nsheet{transition:height .28s cubic-bezier(.2,.8,.2,1),bottom .3s ease}
+    .nsheet[data-snap=tab]{overflow:hidden}
+    .nsheet[data-snap=tab]:not(.drag) > :not(.ns-grab){visibility:hidden}
+    .nsheet[data-snap=tab] .ns-grab{padding-bottom:14px}
+  }
+
   @media (min-width:861px){
     .nsheet{left:12px;right:auto;top:12px;bottom:12px;width:370px;height:auto!important;border-radius:16px;box-shadow:0 4px 22px rgba(0,0,0,.18)}
     .ns-grab{display:none}
@@ -1586,6 +1606,7 @@
         <div class="tf-key" id="tfKeyEdit"><input class="set-in" id="tfKey" placeholder="colle ta clé gratuite (developer.tomtom.com)" autocomplete="off" spellcheck="false"><button class="btn small" id="tfKeySave">OK</button></div></div>
       <div class="set-row"><div class="set-l"><b>🗺️ Trajet en direct</b><small>dans le car : le parcours sur la carte, arrêts passés en gris, prochains arrêts avec leur heure</small></div><label class="switch"><input type="checkbox" id="liveOn" checked><span></span></label></div>
       <div class="set-row"><div class="set-l"><b>🔎 Ouvrir en vue simple</b><small>ton prochain car en très grand dès l’ouverture</small></div><label class="switch"><input type="checkbox" id="simpleOn"><span></span></label></div>
+      <div class="set-row"><div class="set-l"><b>🗺️ Carte en grand</b><small>sur téléphone : la carte prend tout l’écran, les boutons apparaissent 5 s quand tu touches la carte, la liste se tire vers le haut</small></div><label class="switch"><input type="checkbox" id="immOn" checked><span></span></label></div>
       <div class="set-row"><div class="set-l"><b>🚏 Autour de toi</b><small>sur la carte, le panneau des lignes qui passent près de toi, avec les minutes en gros</small></div><label class="switch"><input type="checkbox" id="nsOn" checked><span></span></label></div>
       <div class="set-row col"><div class="set-l"><b>Bus urbains sur la carte</b><small>lignes dès que tu zoomes, arrêts avec leurs prochains départs · 📡 bus en direct · ≈ bus estimés d’après l’horaire</small></div><div class="chk-row" id="urbNets"></div></div>
     </div>
@@ -2570,6 +2591,7 @@ function setView(v, silent){
   $('.crumb').classList.toggle('hide', v === 'map');          // plus de place pour la carte
   if (v === 'map') setTimeout(fixMapSize, 50);
   try { nsShow(); } catch(e){}
+  try { immApply(); if (v === 'map') immShow(); } catch(e){}
   try { updateTitle(); } catch(e){}
   if (v === 'board') renderBoard();
   if (v === 'trip'){ renderTrip(); try { renderClasses(); } catch(e){} }
@@ -4191,7 +4213,8 @@ document.addEventListener('click', e => {
   toggleBellMenu(false);
 });
 // hauteur réelle de l'en-tête (le bandeau et le menu se placent juste dessous)
-function setHdrH(){ try { document.documentElement.style.setProperty('--hdrH', Math.round($('header.top').getBoundingClientRect().bottom) + 'px'); } catch(e){} }
+function setHdrH(){ try { const h = $('header.top'), r = h.getBoundingClientRect(); document.documentElement.style.setProperty('--hdrH', Math.round(r.bottom > 0 ? r.bottom : r.height) + 'px');
+  document.documentElement.style.setProperty('--immH', Math.round(r.height) + 'px'); } catch(e){} }   // (carte en grand : en-tête parfois remonté hors de l'écran)
 setHdrH(); addEventListener('resize', setHdrH);
 
 /* ---------- surveillance ---------- */
@@ -7243,9 +7266,10 @@ let nsOn = true;
 try { nsOn = localStorage.getItem('cj_ns') !== '0'; } catch(e){}
 const ns = { rows: [], at: 0, pos: null, from: '', busy: false, snap: 'mid' };
 try { const v = localStorage.getItem('cj_ns_snap'); if (v === 'mini' || v === 'mid' || v === 'full') ns.snap = v; } catch(e){}
+if (localStorage.getItem('cj_imm') !== '0' && window.matchMedia('(max-width:860px)').matches) ns.snap = 'tab';   // carte en grand : on ouvre l'appli sur la carte seule
 const NS_LIVE = '<svg class="ns-live" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="12.5" r="1.7" fill="currentColor"/><path class="w1" d="M3.5 8a4.5 4.5 0 0 1 4.5 4.5"/><path class="w2" d="M3.5 3.5a9 9 0 0 1 9 9"/></svg>';
 const NS_WALK = 80;                                  // mètres par minute à pied
-const NS_SNAP = { mini: 160, mid: .44, full: .9 };   // hauteur visible (px ou part de la carte)
+const NS_SNAP = { tab: 30, mini: 160, mid: .44, full: .9 };   // tab : juste la languette (carte en grand)   // hauteur visible (px ou part de la carte)
 const nsPhone = () => window.matchMedia('(max-width:860px)').matches;
 
 /** Partie de la carte cachée en bas par la barre d'onglets (téléphone). */
@@ -7291,15 +7315,15 @@ function nsShow(){
     if (!on) return;
     const dy = e.clientY - y0; if (Math.abs(dy) > 4) moved = true;
     const H = $('#mapCard').clientHeight - nsOff();
-    nsApply(Math.max(70, Math.min(H * .94, h0 - dy)));
+    nsApply(Math.max(NS_SNAP.tab, Math.min(H * .94, h0 - dy)));
   };
   const end = e => {
     if (!on) return; on = false; el.classList.remove('drag');
     if (!moved) return;
     const h = el.getBoundingClientRect().height, v = (y0 - e.clientY) / Math.max(1, Date.now() - t0);   // px/ms, >0 vers le haut
-    const order = ['mini', 'mid', 'full'];
+    const order = immOn() ? ['tab', 'mini', 'mid', 'full'] : ['mini', 'mid', 'full'];
     let best = order.reduce((b, k) => Math.abs(nsHeight(k) - h) < Math.abs(nsHeight(b) - h) ? k : b, 'mid');
-    if (Math.abs(v) > .5 && best === ns.snap){ const i = order.indexOf(ns.snap); best = order[Math.max(0, Math.min(2, i + (v > 0 ? 1 : -1)))]; }   // petit coup rapide : cran suivant
+    if (Math.abs(v) > .5 && best === ns.snap){ const i = order.indexOf(ns.snap); best = order[Math.max(0, Math.min(order.length - 1, i + (v > 0 ? 1 : -1)))]; }   // petit coup rapide : cran suivant
     nsSetSnap(best);
   };
   ['nsGrab'].forEach(id => $('#' + id).addEventListener('pointerdown', start));
@@ -7319,12 +7343,46 @@ function nsShow(){
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);
-  $('#nsGrab').addEventListener('click', () => { if (!moved) nsSetSnap(ns.snap === 'full' ? 'mid' : ns.snap === 'mid' ? 'full' : 'mid'); });
+  $('#nsGrab').addEventListener('click', () => { if (!moved) nsSetSnap(ns.snap === 'full' ? (immOn() ? 'tab' : 'mid') : ns.snap === 'mid' ? 'full' : 'mid'); });
   list.style.touchAction = 'pan-y';
   list.addEventListener('scroll', () => { if (ns.snap !== 'full' && list.scrollTop > 30 && nsPhone()) nsSetSnap('full'); }, { passive: true });
   window.addEventListener('resize', () => { if (!el.hidden) nsSetSnap(ns.snap, true); });
 })();
 
+
+
+/* ---------- 🗺️ Carte en grand : boutons cachés, ils reviennent 5 s quand on touche la carte ---------- */
+function immOn(){ try { return localStorage.getItem('cj_imm') !== '0' && window.matchMedia('(max-width:860px)').matches; } catch(e){ return false; } }
+var immT = null;
+function immApply(){
+  const h = document.documentElement, on = immOn();
+  h.classList.toggle('imm', on); h.classList.toggle('vmap', view === 'map');
+  if (!on) h.classList.add('ui');
+  setHdrH();
+  setTimeout(() => { try { map.invalidateSize(); if (!$('#nearSheet').hidden) nsSetSnap(ns.snap, true); } catch(e){} }, 60);
+}
+function immShow(ms = 5000){
+  const h = document.documentElement; h.classList.add('ui');
+  clearTimeout(immT);
+  if (!immOn()) return;
+  immT = setTimeout(() => {
+    // pas pendant qu'on tape ou qu'une fenêtre est ouverte depuis l'en-tête
+    if (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.closest('.top,.tabs,#mapCard .leaflet-control')) return immShow(ms);
+    h.classList.remove('ui'); immSheetFollow();
+  }, ms);
+  immSheetFollow();
+}
+function immSheetFollow(){ [0, 320].forEach(d => setTimeout(() => { try { if (!$('#nearSheet').hidden) nsApply(nsHeight(ns.snap)); } catch(e){} }, d)); }   // le panneau suit les onglets qui montent ou descendent
+map.on('click', () => { if (immOn() && view === 'map') immShow(); });
+// tant qu'on utilise un bouton visible, il reste là
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, e => {
+  if (immOn() && document.documentElement.classList.contains('ui') && e.target.closest && e.target.closest('header.top, .tabs, #giro, #mapCard .leaflet-control')) immShow();
+}, true));
+window.addEventListener('resize', () => immApply());
+$('#immOn').checked = immOn() || localStorage.getItem('cj_imm') !== '0';
+$('#immOn').addEventListener('change', e => { try { localStorage.setItem('cj_imm', e.target.checked ? '1' : '0'); } catch(err){}
+  if (!e.target.checked && ns.snap === 'tab') nsSetSnap('mid'); immApply(); immShow(); });
+immApply(); if (view === 'map') immShow(6000);
 
 /* ====================== Menu façon Transit : tout Car Jaune Live en grosses tuiles ====================== */
 const MN_C = { bleu:'#1D4FA8', orange:'#F28C28', vert:'#2E9E5B', ciel:'#5BB8E8', gris:'#4A505A', rouge:'#E85D4A', jaune:'#F6BE00', violet:'#7B5BD6' };
