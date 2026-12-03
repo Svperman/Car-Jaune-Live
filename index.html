@@ -9674,7 +9674,12 @@ function plShowOnMap(o){
   });
   L.circleMarker([pl.to.lat, pl.to.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#D6312B', fillOpacity: 1 }).bindTooltip('🏁 ' + esc(pl.to.label)).addTo(itLayer);
   L.circleMarker([pl.from.lat, pl.from.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#1E8A4C', fillOpacity: 1 }).addTo(itLayer);
-  if (all.length) map.fitBounds(L.latLngBounds(all), { padding: [40, 40], maxZoom: 16 });
+  if (typeof nsPhone === 'function' && nsPhone() && ns.snap !== 'mini') nsSetSnap('mini', true);   // le panneau du bas ne doit pas cacher le trajet
+  setTimeout(() => {
+    const sh = $('#nearSheet'), r = sh && !sh.hidden ? sh.getBoundingClientRect() : null, mr = map.getContainer().getBoundingClientRect();
+    const bot = r ? Math.max(40, mr.bottom - r.top + 20) : 40;
+    if (all.length) map.fitBounds(L.latLngBounds(all), { paddingTopLeft: [40, 70], paddingBottomRight: [40, bot], maxZoom: 16 });
+  }, 350);
   itCtl = L.control({ position: 'topright' });
   itCtl.onAdd = () => { const d = L.DomUtil.create('div', 'pl-ctl'); d.innerHTML = `<button data-plback>🧭 ${fmtHM(o.leave)} → ${fmtHM(o.arr)}</button><button data-plclear aria-label="Effacer l’itinéraire">✕</button>`; L.DomEvent.disableClickPropagation(d);
     d.addEventListener('click', e => { if (e.target.closest('[data-plclear]')) plClear(); else openPlan(); }); return d; };
