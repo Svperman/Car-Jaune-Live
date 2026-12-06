@@ -15,7 +15,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await ctx.route(/script\.google|zenbus|pysae|transport\.data\.gouv|overpass|api-adresse|openfreemap|arcgisonline|fonts\.g/, r => r.abort());
 const page = await ctx.newPage();
-const build = () => page.evaluate(() => typeof APP_BUILD === 'string' ? APP_BUILD : null);
+const build = async () => { await page.waitForFunction(() => typeof APP_BUILD === 'string', null, { timeout: 5000 }).catch(() => {}); return page.evaluate(() => typeof APP_BUILD === 'string' ? APP_BUILD : null); };
 await page.goto(BASE + '/_swtest/');
 await page.evaluate(async () => { await navigator.serviceWorker.ready; });
 await page.reload(); await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 10000 });

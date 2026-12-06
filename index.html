@@ -1725,7 +1725,9 @@
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate.js"></script>
 <script src="lib/protobuf.min.js"></script>
-<script>
+<!-- Le code de l'appli (gros) est lancé juste APRÈS le premier affichage : l'iPhone montre tout de suite
+     l'écran d'accueil jaune au lieu d'un écran blanc pendant qu'il lit le code (06/12). -->
+<script type="text/plain" id="appSrc">
 /* ====================== Réglages ====================== */
 const REFRESH_MS = 20000;          // actualisation auto toutes les 20 s
 const STALE_MS   = 5 * 60 * 1000;  // position > 5 min : affichée en grisé
@@ -11036,6 +11038,15 @@ document.getElementById('installBtn').addEventListener('click', async () => {
 if (!IN_GAS) document.getElementById('apiBtn').addEventListener('click', () => { closeSettings(); setupApiScreen(); });
 
 init();
+</script>
+<script>
+(function(){
+  function run(){ var src = document.getElementById('appSrc'); if (!src || src.dataset.ran) return; src.dataset.ran = '1'; window.__appRunAt = performance.now();
+    var s = document.createElement('script'); s.textContent = src.textContent; document.body.appendChild(s); }
+  if (window.__noSplash || !window.requestAnimationFrame) return run();          // tests automatiques : tout de suite
+  requestAnimationFrame(function(){ setTimeout(run, 30); });                     // après la 1re image (écran d'accueil)
+  setTimeout(run, 400);                                                          // au cas où l'onglet est en arrière-plan (pas d'images)
+})();
 </script>
 </body>
 </html>
