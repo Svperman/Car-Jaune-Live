@@ -8,7 +8,7 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F2F4F7",
+  "background_color": "#F6BE00",
   "theme_color": "#FFFFFF",
   "categories": [
     "travel",
