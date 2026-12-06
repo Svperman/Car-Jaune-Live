@@ -1319,6 +1319,29 @@
 </style>
 </head>
 <body>
+<!-- Écran d'accueil (06/12) : le logo quelques secondes, puis il laisse la place au nom « Car Jaune Live », puis la carte -->
+<div id="splash" aria-hidden="true"><img class="sp-logo" src="icons/icon-512.png" alt=""><div class="sp-name"><b>Car Jaune</b><span>Live</span></div></div>
+<style>
+  #splash{position:fixed;inset:0;z-index:2147483000;background:#F6BE00;display:grid;place-items:center;pointer-events:none;transition:opacity .45s ease}
+  #splash > *{grid-area:1/1}
+  #splash .sp-logo{width:min(38vw,170px);height:auto;border-radius:22%;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:spIn .6s cubic-bezier(.2,.9,.3,1.3) backwards}
+  #splash .sp-name{display:flex;flex-direction:column;align-items:center;font:900 clamp(38px,11vw,64px)/1.02 "Nunito Sans",system-ui,sans-serif;color:#1F2328;letter-spacing:-.5px;opacity:0;transform:translateY(14px)}
+  #splash .sp-name span{font-size:.62em;font-weight:800;letter-spacing:6px;text-transform:uppercase;margin-top:4px;background:#1F2328;color:#F6BE00;border-radius:10px;padding:2px 14px 4px 20px}
+  #splash.name .sp-logo{opacity:0;transform:scale(.6);transition:opacity .45s ease,transform .45s ease}
+  #splash.name .sp-name{opacity:1;transform:none;transition:opacity .5s ease .15s,transform .5s ease .15s}
+  #splash.out{opacity:0}
+  @keyframes spIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){ #splash .sp-logo{animation:none} #splash *{transition:none!important} }
+</style>
+<script>
+(function(){
+  var el = document.getElementById('splash'); if (!el) return;
+  if (window.__noSplash){ el.remove(); return; }          // tests automatiques
+  setTimeout(function(){ el.classList.add('name'); }, 1500);    // le logo…
+  setTimeout(function(){ el.classList.add('out'); }, 3000);     // …puis le nom…
+  setTimeout(function(){ el.remove(); }, 3500);                 // …puis la carte
+})();
+</script>
 <header class="top">
   <div class="top-in">
     <div class="brand" id="brandHome" role="button" tabindex="0" title="Retour à la carte" aria-label="Car Jaune Live : retour à la carte" style="cursor:pointer">

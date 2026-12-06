@@ -4,6 +4,7 @@ try { if (!/[?&]lang=auto/.test(location.search) && !localStorage.getItem('cj_la
 /* tests en mode créateur (tous les réglages), sauf ?user=1 (vue simplifiée des utilisateurs) */
 try { if (!/user=1/.test(location.search)) localStorage.setItem('cj_creator', '1'); else localStorage.removeItem('cj_creator'); } catch(e){}
 try { if (!/imm=1/.test(location.search)) localStorage.setItem('cj_imm', '0'); else localStorage.removeItem('cj_imm'); } catch(e){}
+try { if (!/splash=1/.test(location.search)){ window.__noSplash = 1; const sp = document.getElementById('splash'); if (sp) sp.remove(); } } catch(e){}
 (function(){
   const OFF=4*3600e3, now=Date.now();
   const d=new Date(now+OFF), mid=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-OFF;
