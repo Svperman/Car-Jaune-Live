@@ -1,5 +1,5 @@
 /* Car Jaune Live — service worker : appli utilisable hors ligne (coquille), données toujours fraîches */
-const VERSION = 'cj-v100';
+const VERSION = 'cj-v101';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png',
@@ -49,21 +49,25 @@ self.addEventListener('fetch', e => {
   // horaires des bus urbains : gardés par l'appli elle-même (mémoire du téléphone)
   if (url.pathname.includes('/data/urbain/')) return;
 
-  if (url.searchParams.has('maj')) return;               // vérification de mise à jour : toujours le réseau
-  // page : réseau d'abord (pour recevoir les mises à jour). Si le réseau traîne (Hauts, zone blanche),
-  // on ouvre tout de suite la version gardée sur le téléphone au bout de 3 s ; la nouvelle arrive
-  // en arrière-plan et l'appli se met à jour toute seule juste après (icône grise).
+  // vérification de mise à jour : toujours le réseau ; la nouvelle page est gardée pour la prochaine ouverture
+  if (url.searchParams.has('maj')){
+    if (/\/(index\.html)?$/.test(url.pathname)) e.respondWith(fetch(req.url, { cache:'no-store', credentials:'same-origin' }).then(r => {
+      if (r.ok){ const copy = r.clone(); e.waitUntil(caches.open(VERSION).then(c => c.put('./index.html', copy))); }
+      return r;
+    }));
+    return;
+  }
+  // page : celle gardée sur le téléphone s'ouvre TOUT DE SUITE (plus d'écran blanc pendant le téléchargement, 06/12) ;
+  // la dernière version est téléchargée en arrière-plan, et l'appli se met à jour juste après (icône grise qui se remplit).
   if (req.mode === 'navigate'){
     e.respondWith((async () => {
       const net = fetch(req.url, { cache:'no-store', credentials:'same-origin' }).then(r => {
-        if (r.ok){ const copy = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); }
+        if (r.ok){ const copy = r.clone(); return caches.open(VERSION).then(c => c.put('./index.html', copy)).then(() => r); }
         return r;
       });
       e.waitUntil(net.catch(() => {}));
       const cached = await caches.match('./index.html');
-      if (!cached) return net;
-      const slow = new Promise(res => setTimeout(() => res(cached), 3000));
-      return Promise.race([net.catch(() => cached), slow]);
+      return cached || net;
     })());
     return;
   }

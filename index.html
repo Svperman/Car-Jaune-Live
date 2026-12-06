@@ -1351,7 +1351,8 @@
 (function(){
   var el = document.getElementById('splash'); if (!el) return;
   function done(){ document.documentElement.classList.add('booted'); var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = m.dataset.after || '#FFFFFF'; }
-  if (window.__noSplash){ el.remove(); done(); return; }  // tests automatiques
+  var maj = false; try { maj = !!sessionStorage.getItem('cj_maj'); } catch(e){}
+  if (window.__noSplash || maj){ el.remove(); done(); return; }  // tests automatiques ; rechargement après une mise à jour : pas d'accueil
   setTimeout(function(){ el.classList.add('name'); }, 1500);    // le logo…
   setTimeout(function(){ el.classList.add('out'); }, 3000);     // …puis le nom…
   setTimeout(function(){ el.remove(); done(); }, 3500);         // …puis la carte

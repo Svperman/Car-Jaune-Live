@@ -70,6 +70,7 @@ jobs:
           node tests/itineraire.mjs
           node tests/carte-grand.mjs
           node tests/accueil.mjs
+          node tests/sw-ouverture.mjs
       - name: Préparer la version publiée (compressée, plus rapide à ouvrir)
         run: |
           mkdir -p _site
