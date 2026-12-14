@@ -6035,12 +6035,19 @@ function renderFocusBar(){
   if (!ids.size || view !== 'map'){ el.hidden = true; return; }
   const names = [...ids].map(r => S.routes[r]).filter(Boolean);
   el.hidden = false;
+  // filtre de lignes actif (choisi dans la liste) : les autres cars jaunes sont CACHÉS — on le dit clairement (14/12 : « je ne vois que le E2 »)
+  if (selected.size){
+    const sel = [...selected].map(r => S.routes[r]).filter(Boolean);
+    el.innerHTML = `<span>🔎 Seulement</span>${sel.slice(0, 4).map(r => badge(r)).join('')}${sel.length > 4 ? '…' : ''}<button data-focus="clear">Voir tous les cars</button>`;
+    return;
+  }
   el.innerHTML = focusMode === 'mine'
     ? `<span>🎯 Mes lignes</span>${names.slice(0, 4).map(r => badge(r)).join('')}${names.length > 4 ? '…' : ''}<button data-focus="all">Tout voir</button>`
     : `<span>🗺️ Toutes les lignes</span><button data-focus="mine">🎯 Mes lignes</button>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-focus]'); if (!b) return;
+  if (b.dataset.focus === 'clear'){ selected.clear(); savePrefs(); try { buildChips(); } catch(err){} drawShapes(true); render(); toast('🚌 Tous les cars jaunes sont de nouveau affichés'); return; }
   focusMode = b.dataset.focus; try { localStorage.setItem('cj_focus', focusMode); } catch(err){}
   drawShapes(true); render();
 });
